@@ -4,6 +4,7 @@ import { placeCaret, replaceInControl, replaceInEditable } from "./apply";
 import { pickAutoFixes, settle, takeBack } from "./auto";
 import { applyEdits, caretAfter, planApply, planUndo, type Edit } from "./edits";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
+import { carry, declineUndone, finishedChunk, noteQuick, pickQuick } from "./quick";
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
 import { dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
@@ -19,6 +20,7 @@ const maxInflight = 3;
 const cleanFor = 1500;
 const watchEvery = 250;
 const fixPause = 500;
+const quickRetry = 100;
 
 interface FieldState {
   el: Field;
@@ -227,6 +229,7 @@ function render(): void {
   }
   const { text, model } = textOf(state);
   const lines = splitSentences(text);
+  carry(state.fixed, lines);
   const located = locate(lines, state.results, state.ignored, dictionary);
   const fixes = locate(lines, state.fixed, new Set());
   const field = visibleBox(state.el, state.clipping);
@@ -380,6 +383,42 @@ async function autoFix(state: FieldState): Promise<void> {
   }
 }
 
+// Looks up the words just finished and fixes the sure ones at once, without waiting for the check of the sentence.
+async function quickFix(state: FieldState): Promise<void> {
+  const caret = caretOf(state);
+  if (caret === null) return;
+  const chunk = finishedChunk(textOf(state).text, caret);
+  if (!chunk) return;
+  const response = await send<CheckResponse>({ type: "words", paragraph: chunk.text });
+  if (response?.ok) await putIn(state, chunk.from, response.paragraphs[0] ?? []);
+}
+
+async function putIn(state: FieldState, from: number, issues: Issue[]): Promise<void> {
+  if (!autoFixOn || !on() || active !== state || !state.el.isConnected || issues.length === 0) return;
+  if (fixing || applying || composing) {
+    setTimeout(() => void putIn(state, from, issues), quickRetry);
+    return;
+  }
+  const caret = caretOf(state);
+  if (caret === null) return;
+  const { text } = textOf(state);
+  const units = splitSentences(text);
+  carry(state.fixed, units);
+  const picked = pickQuick(text, from, issues, caret, units, state, dictionary);
+  if (picked.length === 0) return;
+  const known = new Set(state.results.keys());
+  for (const issue of picked) state.results.set(issue.line, [...(state.results.get(issue.line) ?? []), issue]);
+  noteQuick(state, picked);
+  fixing = true;
+  try {
+    await replace(state, picked, true);
+  } finally {
+    fixing = false;
+    for (const line of state.results.keys()) if (!known.has(line)) state.results.delete(line);
+  }
+  schedule(state, sentencePause);
+}
+
 // Puts back the word an automatic fix replaced, as a turned-down fix: the field leaves it alone and the server forgets the sentence.
 async function undoFix(mark: Located): Promise<void> {
   const state = active;
@@ -387,7 +426,12 @@ async function undoFix(mark: Located): Promise<void> {
   const marks = state.fixed.get(mark.line) ?? [];
   const own = marks.find((m) => m.start === mark.start && m.original === mark.original);
   if (!own || textOf(state).text.slice(mark.at, mark.until) !== mark.original) return;
+  const unchecked = !state.results.has(mark.line);
   const { line, back } = takeBack(state, mark.line, own);
+  if (unchecked) {
+    state.results.delete(line);
+    schedule(state, sentencePause);
+  }
   void send({ type: "forget", paragraph: line, original: back.original });
   const edits: Edit[] = [{ at: mark.at, until: mark.until, text: mark.suggestion, was: mark.original }];
   fixing = true;
@@ -503,8 +547,10 @@ document.addEventListener(
     if (!state) return;
     state.model = null;
     state.lastInput = Date.now();
+    if ((event as InputEvent).inputType === "historyUndo") declineUndone(state, textOf(state).text);
     schedule(state, sentencePause);
     scheduleFix(state, fixPause);
+    if (autoFixOn && !applying && !fixing && !composing) void quickFix(state);
     if (!applying) {
       overlay.hideCard();
       overlay.typed();

@@ -1,6 +1,6 @@
 import { Checks } from "./cache";
 import { nativeRequest, type NativeReply } from "./native";
-import { postCheck, postForget } from "./shared/api";
+import { postCheck, postForget, postWords } from "./shared/api";
 import { chosen } from "./shared/helper";
 import { connectionOf, loadSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
@@ -79,6 +79,17 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
   return report({ ok: true, paragraphs: paragraphs.map((p) => checks.get(key(p)) ?? []) });
 }
 
+// The sure fixes of the words of a piece of text, never kept and never shown as the status of the checks.
+async function words(paragraph: string): Promise<CheckResponse> {
+  const locale = reasonLocale();
+  const settings = await loadSettings();
+  if (connectionOf(settings) === "server") {
+    if (!settings.serverUrl || !settings.accessKey) return { ok: false, error: "not_configured" };
+    return postWords(settings.serverUrl, settings.accessKey, [paragraph], locale);
+  }
+  return fromNative(await nativeRequest({ type: "words", paragraphs: [paragraph], locale, backend: settings.backend || undefined }));
+}
+
 // Forgets a paragraph whose fix the person turned down, here and where it was checked, so the next check asks claude again.
 async function forget(paragraph: string, original: string): Promise<void> {
   const locale = reasonLocale();
@@ -119,6 +130,10 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
   if (message.type === "check") {
     void check(message.requestId, message.paragraphs).then(sendResponse, () => sendResponse({ ok: false, error: "check_failed" }));
+    return true;
+  }
+  if (message.type === "words") {
+    void words(message.paragraph).then(sendResponse, () => sendResponse({ ok: false, error: "check_failed" }));
     return true;
   }
   if (message.type === "abort") {

@@ -81,7 +81,7 @@ Se ele disser que falta o ajudante, volte ao passo 2. Com mais de uma IA no comp
 
   <img src="docs/images/pt-BR/list.png" width="640" alt="A lista de correções ao lado do e-mail, com filtros por tipo e o botão Aplicar todas">
 
-- Quer que a ortografia se corrija sozinha? Ligue **Corrigir ortografia sozinho** no botão do Quindim. Acentos e palavras escritas errado entram direto no texto e ganham um tracejado verde. Passe o mouse em cima para ver o que mudou e, se tinha escrito assim de propósito, clique em **Desfazer**. Gramática e pontuação continuam esperando por você.
+- Quer que a ortografia se corrija sozinha? Ligue **Corrigir ortografia sozinho** no botão do Quindim. Acentos e palavras escritas errado entram direto no texto e ganham um tracejado verde. Os casos óbvios, como um acento que falta, são trocados assim que você termina a palavra, sem esperar a IA. Passe o mouse em cima para ver o que mudou e, se tinha escrito assim de propósito, clique em **Desfazer**. Gramática e pontuação continuam esperando por você.
 
   <img src="docs/images/pt-BR/popup-auto-fix.png" width="460" alt="A chave Corrigir ortografia sozinho no botão do Quindim">
 

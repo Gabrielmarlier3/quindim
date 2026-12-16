@@ -81,7 +81,7 @@ If it says the helper is missing, go back to step 2. With more than one AI on th
 
   <img src="docs/images/en/list.png" width="640" alt="The list of corrections next to the e-mail, with filters by kind and an Apply all button">
 
-- Want spelling fixed for you? Turn on **Fix spelling on its own** in the Quindim button. Accents and misspelled words go straight into the text and get a green dashed line. Hover one to see what changed, and **Undo** if you meant it that way. Grammar and punctuation still wait for you.
+- Want spelling fixed for you? Turn on **Fix spelling on its own** in the Quindim button. Accents and misspelled words go straight into the text and get a green dashed line. Obvious ones, such as a missing accent or "dont", are swapped as soon as you finish the word, without waiting for the AI. Hover one to see what changed, and **Undo** if you meant it that way. Grammar and punctuation still wait for you.
 
   <img src="docs/images/en/popup-auto-fix.png" width="460" alt="The Fix spelling on its own switch in the Quindim button">
 

@@ -102,4 +102,20 @@
         <item quantity="one">Conferindo o resto (%1$d de %2$d frase)…</item>
         <item quantity="other">Conferindo o resto (%1$d de %2$d frases)…</item>
     </plurals>
+    <string name="bubble_fixed">Ver o que foi corrigido sozinho</string>
+    <string name="walk_fixed">Corrigidas sozinhas</string>
+    <string name="walk_undo">Desfazer</string>
+    <string name="walk_ignore_always">Ignorar sempre</string>
+    <string name="walk_off_app">Desligar neste app</string>
+    <string name="correction_title">Correção</string>
+    <string name="correction_enabled">Conferir o que eu digito</string>
+    <string name="correction_auto_fix">Corrigir ortografia sozinho</string>
+    <string name="correction_auto_fix_hint">Funciona com a bolinha ligada. A palavra trocada ganha um tracejado e a bolinha oferece desfazer por alguns segundos.</string>
+    <string name="correction_pause">Pausa antes de conferir: %.1f s</string>
+    <string name="correction_pause_hint">Quanto tempo parado antes de enviar a frase que ainda está sendo escrita.</string>
+    <string name="words_title">Palavras ignoradas</string>
+    <string name="words_empty">As palavras marcadas com Ignorar sempre aparecem aqui.</string>
+    <string name="apps_title">Apps desligados</string>
+    <string name="apps_empty">A bolinha funciona em todos os apps.</string>
+    <string name="kept_remove">Remover</string>
 </resources>

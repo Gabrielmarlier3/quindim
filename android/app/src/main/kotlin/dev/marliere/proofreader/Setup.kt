@@ -6,7 +6,10 @@ import android.net.NetworkCapabilities
 import android.net.NetworkInfo
 import dev.marliere.proofreader.check.CheckClient
 import dev.marliere.proofreader.check.CheckResult
+import dev.marliere.proofreader.check.DEFAULT_PAUSE
+import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Shared
+import dev.marliere.proofreader.check.pauseOf
 import java.util.Locale
 
 // The server address and access key, kept in the app's private preferences.
@@ -16,6 +19,22 @@ class Setup(context: Context) {
     val serverUrl: String get() = prefs.getString("server_url", "").orEmpty()
     val accessKey: String get() = prefs.getString("access_key", "").orEmpty()
     val ready: Boolean get() = serverUrl.isNotEmpty() && accessKey.isNotEmpty()
+
+    var enabled: Boolean
+        get() = prefs.getBoolean("enabled", true)
+        set(value) = prefs.edit().putBoolean("enabled", value).apply()
+    var autoFix: Boolean
+        get() = prefs.getBoolean("auto_fix", false)
+        set(value) = prefs.edit().putBoolean("auto_fix", value).apply()
+    var typingPause: Int
+        get() = pauseOf(prefs.getInt("typing_pause", DEFAULT_PAUSE))
+        set(value) = prefs.edit().putInt("typing_pause", pauseOf(value)).apply()
+    var words: Set<String>
+        get() = prefs.getStringSet("words", null).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet("words", value).apply()
+    var offApps: Set<String>
+        get() = prefs.getStringSet("off_apps", null).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet("off_apps", value).apply()
 
     fun save(serverUrl: String, accessKey: String) {
         prefs.edit().putString("server_url", serverUrl).putString("access_key", accessKey).apply()
@@ -38,6 +57,13 @@ object Proofreader {
         val setup = Setup(context)
         if (!setup.ready) return
         kotlin.concurrent.thread { CheckClient(setup.serverUrl, setup.accessKey).forget(sentence, reasonLocale(), original) }
+    }
+
+    // The sure fixes of a piece of text, never kept and never counted as a check of the server.
+    fun words(context: Context, text: String): List<Issue> {
+        val setup = Setup(context)
+        if (!setup.ready) return emptyList()
+        return (CheckClient(setup.serverUrl, setup.accessKey).words(text, reasonLocale()) as? CheckResult.Ok)?.sentences?.firstOrNull().orEmpty()
     }
 
     // The language the reasons are written in: Portuguese on a Portuguese phone, English otherwise.

@@ -104,4 +104,20 @@
         <item quantity="one">Checking the rest (%1$d of %2$d sentence)…</item>
         <item quantity="other">Checking the rest (%1$d of %2$d sentences)…</item>
     </plurals>
+    <string name="bubble_fixed">See what was fixed on its own</string>
+    <string name="walk_fixed">Fixed on its own</string>
+    <string name="walk_undo">Undo</string>
+    <string name="walk_ignore_always">Always ignore</string>
+    <string name="walk_off_app">Turn off in this app</string>
+    <string name="correction_title">Correction</string>
+    <string name="correction_enabled">Check what I type</string>
+    <string name="correction_auto_fix">Fix spelling on its own</string>
+    <string name="correction_auto_fix_hint">Works with the bubble on. The swapped word gets a dashed line and the bubble offers to undo for a few seconds.</string>
+    <string name="correction_pause">Pause before checking: %.1f s</string>
+    <string name="correction_pause_hint">How long you stop typing before the sentence being written is sent.</string>
+    <string name="words_title">Ignored words</string>
+    <string name="words_empty">Words you pick with Always ignore show here.</string>
+    <string name="apps_title">Apps turned off</string>
+    <string name="apps_empty">The bubble works in every app.</string>
+    <string name="kept_remove">Remove</string>
 </resources>

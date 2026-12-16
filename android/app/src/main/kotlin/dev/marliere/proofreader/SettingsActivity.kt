@@ -58,6 +58,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import dev.marliere.proofreader.check.Answers
 import dev.marliere.proofreader.check.CheckClient
 import dev.marliere.proofreader.check.CheckResult
+import dev.marliere.proofreader.check.LONGEST_PAUSE
+import dev.marliere.proofreader.check.SHORTEST_PAUSE
+import dev.marliere.proofreader.check.pauseOf
 import dev.marliere.proofreader.ui.Glyph
 import dev.marliere.proofreader.ui.GlyphIcon
 import dev.marliere.proofreader.ui.LocalPalette
@@ -67,6 +70,11 @@ import dev.marliere.proofreader.ui.ProofreaderTheme
 import dev.marliere.proofreader.ui.SecondaryButton
 import java.net.URI
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 
 private const val SPELL_CHECKER_SETTING = "selected_spell_checker"
 
@@ -85,6 +93,8 @@ class SettingsActivity : ComponentActivity() {
     private var unrestricted by mutableStateOf(false)
     private var bubbleOn by mutableStateOf(false)
     private var answers by mutableStateOf<Answers?>(null)
+    private var words by mutableStateOf(emptyList<String>())
+    private var offApps by mutableStateOf(emptyList<String>())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,6 +105,8 @@ class SettingsActivity : ComponentActivity() {
                 health = Health(this).state()
                 unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
                 loadAnswers()
+                words = Setup(this).words.sorted()
+                offApps = Setup(this).offApps.sorted()
                 bubbleOn = getSystemService(AccessibilityManager::class.java)
                     ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
                     ?.any { it.resolveInfo.serviceInfo.packageName == packageName } == true
@@ -131,9 +143,18 @@ class SettingsActivity : ComponentActivity() {
         ) {
             Header(palette)
             ServerCard(palette)
+            CorrectionCard(palette)
             CheckerCard(palette)
             BubbleCard(palette)
             BackgroundCard(palette)
+            KeptCard(palette, stringResource(R.string.words_title), stringResource(R.string.words_empty), words, { it }) {
+                Setup(this@SettingsActivity).words -= it
+                words = words - it
+            }
+            KeptCard(palette, stringResource(R.string.apps_title), stringResource(R.string.apps_empty), offApps, ::appName) {
+                Setup(this@SettingsActivity).offApps -= it
+                offApps = offApps - it
+            }
             HealthCard(palette)
             HowCard(palette)
         }
@@ -238,6 +259,62 @@ class SettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    @Composable
+    private fun CorrectionCard(palette: Palette) {
+        val setup = remember { Setup(this) }
+        var enabled by remember { mutableStateOf(setup.enabled) }
+        var autoFix by remember { mutableStateOf(setup.autoFix) }
+        var pause by remember { mutableStateOf(setup.typingPause.toFloat()) }
+        Panel(palette, stringResource(R.string.correction_title)) {
+            Toggle(palette, stringResource(R.string.correction_enabled), enabled) {
+                enabled = it
+                setup.enabled = it
+            }
+            Toggle(palette, stringResource(R.string.correction_auto_fix), autoFix) {
+                autoFix = it
+                setup.autoFix = it
+            }
+            Text(stringResource(R.string.correction_auto_fix_hint), color = palette.muted, fontSize = 13.sp)
+            Text(stringResource(R.string.correction_pause, pause / 1000), color = palette.text, fontSize = 14.sp)
+            Slider(
+                value = pause,
+                onValueChange = { pause = pauseOf(it.roundToInt()).toFloat() },
+                onValueChangeFinished = { setup.typingPause = pause.roundToInt() },
+                valueRange = SHORTEST_PAUSE.toFloat()..LONGEST_PAUSE.toFloat(),
+                colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent, inactiveTrackColor = palette.line),
+            )
+            Text(stringResource(R.string.correction_pause_hint), color = palette.muted, fontSize = 13.sp)
+        }
+    }
+
+    @Composable
+    private fun Toggle(palette: Palette, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = palette.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = palette.accent))
+        }
+    }
+
+    @Composable
+    private fun KeptCard(palette: Palette, title: String, empty: String, items: List<String>, name: (String) -> String, remove: (String) -> Unit) {
+        Panel(palette, title) {
+            if (items.isEmpty()) Text(empty, color = palette.muted, fontSize = 13.sp)
+            items.forEach { item ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name(item), color = palette.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.kept_remove),
+                        color = palette.link, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { remove(item) }.padding(8.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun appName(id: String): String =
+        runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(id, 0)).toString() }.getOrDefault(id)
 
     @Composable
     private fun CheckerCard(palette: Palette) {

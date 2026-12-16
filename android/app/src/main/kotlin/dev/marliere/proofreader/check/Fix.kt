@@ -25,6 +25,15 @@ fun apart(issues: List<Issue>): List<Issue> {
     return kept
 }
 
+// Whether an issue found in a text of some length still applies to this one, punctuation at the end of what was checked aside.
+fun holds(issue: Issue, text: String, checked: Int): Boolean {
+    if (issue.start < 0 || issue.end > text.length || text.substring(issue.start, issue.end) != issue.original) return false
+    if (issue.kind == Kind.PUNCTUATION && issue.end >= checked && text.length > checked) return false
+    if (issue.original.isEmpty()) return true
+    if (issue.original.first().isLetter() && issue.start > 0 && text[issue.start - 1].isLetter()) return false
+    return !(issue.original.last().isLetter() && issue.end < text.length && text[issue.end].isLetter())
+}
+
 // Applies issues to a text from its end to its start, so each one leaves the offsets of the next alone, and skips overlaps.
 fun applyIssues(text: String, issues: List<Issue>): String {
     return apart(issues).asReversed().fold(text) { current, issue ->

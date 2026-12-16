@@ -212,4 +212,15 @@ class CheckerTest {
         assertEquals(words.drop(1), left.map { it.original })
         assertTrue(progress.complete)
     }
+
+    @Test
+    fun whatWasFoundStaysWhileTheGrownSentenceIsNotAnsweredYet() {
+        val checker = Checker(Shared({ answer(it) }))
+        checker.issues("Eu vou amanha", wait = 2_000, everything = true)
+        Thread.sleep(300)
+        val (found, progress) = checker.cached("Eu vou amanha cedo para a praia")
+        assertEquals(listOf(7), found.map { it.start })
+        assertEquals(0, progress.done)
+        assertTrue(checker.cached("Eu vou amanhazinha").first.isEmpty())
+    }
 }

@@ -53,6 +53,7 @@ import dev.marliere.proofreader.check.Kind
 import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.around
 import dev.marliere.proofreader.check.splitSentences
+import dev.marliere.proofreader.check.without
 import dev.marliere.proofreader.ui.Dot
 import dev.marliere.proofreader.ui.Glyph
 import dev.marliere.proofreader.ui.GlyphButton
@@ -103,7 +104,7 @@ class FixActivity : ComponentActivity() {
         val shared = Proofreader.shared(this)
         shared.retryNow()
         thread {
-            val found = Checker(shared).issues(text, WAIT_FOR_EVERYTHING, everything = true)
+            val found = without(Checker(shared).issues(text, WAIT_FOR_EVERYTHING, everything = true), Setup(this).words)
             val failure = shared.lastFailure
             runOnUiThread {
                 rows.clear()

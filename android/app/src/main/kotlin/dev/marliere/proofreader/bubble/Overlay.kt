@@ -108,7 +108,7 @@ private class OverlayWindow(context: Context, width: Int, content: @Composable (
     }
 }
 
-data class Mark(val stroke: Stroke, val color: Int, val open: Boolean)
+data class Mark(val stroke: Stroke, val color: Int, val open: Boolean, val dashed: Boolean = false)
 
 // The underlines of the field, drawn in screen coordinates on a window that lets every touch through to the app.
 private class LinesView(context: Context) : View(context) {
@@ -133,7 +133,15 @@ private class LinesView(context: Context) : View(context) {
                 canvas.drawRect(s.left, s.top, s.right, s.bottom, paint)
             }
             paint.color = mark.color
-            canvas.drawRect(s.left, s.bottom - thickness, s.right, s.bottom, paint)
+            if (!mark.dashed) {
+                canvas.drawRect(s.left, s.bottom - thickness, s.right, s.bottom, paint)
+                continue
+            }
+            var x = s.left
+            while (x < s.right) {
+                canvas.drawRect(x, s.bottom - thickness, minOf(x + thickness * 2, s.right), s.bottom, paint)
+                x += thickness * 3.5f
+            }
         }
     }
 }

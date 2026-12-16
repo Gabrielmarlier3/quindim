@@ -107,9 +107,14 @@ class CheckClient(
         }
     }
 
-    fun check(sentences: List<String>, locale: String): CheckResult {
+    fun check(sentences: List<String>, locale: String): CheckResult = post("/v1/check", sentences, locale)
+
+    // The sure fixes of single words, answered without the model; a server without that route answers as a failure.
+    fun words(text: String, locale: String): CheckResult = post("/v1/words", listOf(text), locale)
+
+    private fun post(path: String, sentences: List<String>, locale: String): CheckResult {
         val connection = try {
-            URL(URL(serverUrl), "/v1/check").openConnection() as HttpURLConnection
+            URL(URL(serverUrl), path).openConnection() as HttpURLConnection
         } catch (_: IOException) {
             return CheckResult.Failed("offline")
         }

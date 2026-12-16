@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +58,7 @@ import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Progress
 import dev.marliere.proofreader.check.around
+import dev.marliere.proofreader.check.wordOf
 import dev.marliere.proofreader.errorText
 import dev.marliere.proofreader.fixPreview
 import dev.marliere.proofreader.kindColor
@@ -81,6 +81,7 @@ private const val WAVE_MS = 900
 private const val CLEAN_STAYS_MS = 1_200L
 private const val CLEAN_FADES_MS = 300
 private const val WAVE_STEP_MS = 150
+private const val PANEL_DP = 320
 
 sealed interface Badge {
     data object Hidden : Badge
@@ -114,6 +115,9 @@ interface BubbleActions {
     fun close()
     fun retry()
     fun openSettings()
+    fun undo(fix: Fix)
+    fun ignoreAlways()
+    fun turnOffApp()
 }
 
 // What the bubble and its panel show, changed by the service on the main thread.
@@ -125,28 +129,31 @@ class BubbleModel {
     var refused by mutableStateOf(false)
     var maxHeight by mutableIntStateOf(0)
     var progress by mutableStateOf<Progress?>(null)
+    var fixes by mutableStateOf<List<Fix>>(emptyList())
 }
 
-// The pill next to the field: the number of errors, dots while checking, or an exclamation mark when it cannot check.
+// The pill next to the field: the number of errors, dots while checking, an exclamation mark when it cannot check, or an
+// arrow when what is left to see is what it fixed on its own.
 @Composable
 fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
     val badge = model.badge
-    val (label, color) = when (badge) {
+    val fixed = model.fixes.isNotEmpty() && (badge == Badge.Hidden || badge == Badge.Clean)
+    val (label, color) = if (fixed) "" to cleanColor else when (badge) {
         is Badge.Count -> badge.count.toString() to countColor
         Badge.Checking -> "···" to checkingColor
         Badge.Clean -> "" to cleanColor
         else -> "!" to problemColor
     }
-    val description = when (badge) {
+    val description = if (fixed) stringResource(R.string.bubble_fixed) else when (badge) {
         is Badge.Count -> pluralStringResource(R.plurals.bubble_count, badge.count, badge.count)
         Badge.Checking -> stringResource(R.string.bubble_checking)
         Badge.Clean -> stringResource(R.string.bubble_clean)
         else -> stringResource(R.string.bubble_failed)
     }
     val fading = remember { Animatable(1f) }
-    LaunchedEffect(badge) {
+    LaunchedEffect(badge, fixed) {
         fading.snapTo(1f)
-        if (badge == Badge.Clean) {
+        if (badge == Badge.Clean && !fixed) {
             delay(CLEAN_STAYS_MS)
             fading.animateTo(0f, tween(CLEAN_FADES_MS))
         }
@@ -170,6 +177,7 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
             contentAlignment = Alignment.Center,
         ) {
             when {
+                fixed -> GlyphIcon(Glyph.UNDO, Color.White, 16.dp, stroke = 3f)
                 badge == Badge.Checking -> Wave()
                 badge == Badge.Clean -> GlyphIcon(Glyph.CHECK, Color.White, 16.dp, stroke = 3f)
                 badge is Badge.Count && badge.pending -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,7 +232,7 @@ fun PanelCard(model: BubbleModel, actions: BubbleActions) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .heightIn(max = most)
+            .height(minOf(most, PANEL_DP.dp))
             .shadow(8.dp, shape)
             .clip(shape)
             .background(palette.surface)
@@ -237,10 +245,44 @@ fun PanelCard(model: BubbleModel, actions: BubbleActions) {
             Badge.Unconfigured -> Problem(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text), actions) {
                 PrimaryButton(stringResource(R.string.fix_open_settings), { actions.openSettings() }, Modifier.fillMaxWidth())
             }
-            is Badge.Failed -> Problem(palette, stringResource(R.string.fix_failed_title), errorText(LocalContext.current, badge.error, badge.resetsAt), actions) {
-                SecondaryButton(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.fillMaxWidth())
+            is Badge.Failed -> {
+                Problem(palette, stringResource(R.string.fix_failed_title), errorText(LocalContext.current, badge.error, badge.resetsAt), actions) {
+                    SecondaryButton(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.fillMaxWidth())
+                }
+                Fixed(palette, model, actions)
             }
-            else -> model.issues.getOrNull(model.index)?.let { Walk(palette, model, it, actions) }
+            else -> {
+                val issue = model.issues.getOrNull(model.index)
+                if (issue != null) Walk(palette, model, issue, actions) else Waiting(palette, model, actions)
+            }
+        }
+    }
+}
+
+// The panel with no error to show: whether the check is still on, and what was fixed on its own.
+@Composable
+private fun Waiting(palette: Palette, model: BubbleModel, actions: BubbleActions) {
+    val checking = model.progress?.complete == false
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(if (checking) R.string.bubble_checking else R.string.bubble_clean),
+            color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+        )
+        GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close), filled = false) { actions.close() }
+    }
+    Fixed(palette, model, actions)
+}
+
+// The words swapped on their own, the latest first, each with its way back.
+@Composable
+private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions) {
+    if (model.fixes.isEmpty()) return
+    Text(stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    for (fix in model.fixes.asReversed()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${fix.original} → ${fix.suggestion}", color = palette.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            SecondaryButton(stringResource(R.string.walk_undo), { actions.undo(fix) })
         }
     }
 }
@@ -270,15 +312,22 @@ private fun Walk(palette: Palette, model: BubbleModel, issue: Issue, actions: Bu
     if (issue.reason.isNotBlank()) {
         Text(issue.reason, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
-    model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
-        Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
-    }
     if (model.refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PrimaryButton(stringResource(R.string.walk_apply), { actions.apply() }, Modifier.weight(1f), Glyph.CHECK)
         SecondaryButton(stringResource(R.string.walk_ignore), { actions.ignore() })
     }
     if (total > 1) SecondaryButton(stringResource(R.string.walk_fix_all, total), { actions.fixAll() }, Modifier.fillMaxWidth())
+    model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
+        Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
+    }
+    Fixed(palette, model, actions)
+    if (wordOf(issue) != null) SecondaryButton(stringResource(R.string.walk_ignore_always), { actions.ignoreAlways() }, Modifier.fillMaxWidth())
+    Text(
+        stringResource(R.string.walk_off_app),
+        color = palette.link, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.turnOffApp() }.padding(vertical = 8.dp),
+    )
 }
 
 @Composable

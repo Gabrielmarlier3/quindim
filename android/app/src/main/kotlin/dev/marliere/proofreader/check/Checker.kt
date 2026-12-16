@@ -155,11 +155,16 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         val sentences = splitSentences(text).filter { worthChecking(it.text) }
         sentences.forEach { reuseWithoutEnding(it.text) }
         val found = sentences.flatMap { sentence ->
-            shared.checks.get(sentence.text).orEmpty().map { it.copy(start = it.start + sentence.start, end = it.end + sentence.start) }
+            val known = shared.checks.get(sentence.text) ?: meanwhile(sentence.text)
+            known.map { it.copy(start = it.start + sentence.start, end = it.end + sentence.start) }
         }
         val done = sentences.count { shared.checks.has(it.text) }
         return found to Progress(done, sentences.size, sentences.any { shared.pending(it.text) != null })
     }
+
+    // Where the sentences the server already answered about lie in the text.
+    fun answered(text: String): List<IntRange> =
+        splitSentences(text).filter { shared.checks.has(it.text) }.map { it.start..it.start + it.text.length }
 
     // Keeps what applying issues to a text leaves in each of its sentences, so the fixed text is known without asking the server.
     fun learn(text: String, applied: List<Issue>) {
@@ -212,6 +217,15 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         }
         val shorter = keys.filter { it.length < text.length && text.startsWith(it) }.maxByOrNull { it.length } ?: return emptyList()
         return shared.checks.get(shorter).orEmpty()
+    }
+
+    // What still holds, in a sentence not answered yet, of the answer about an earlier or longer version of it.
+    private fun meanwhile(text: String): List<Issue> {
+        val keys = shared.checks.keys()
+        val key = keys.filter { it.length > text.length && it.startsWith(text) }.minByOrNull { it.length }
+            ?: keys.filter { it.length < text.length && text.startsWith(it) }.maxByOrNull { it.length }
+            ?: return emptyList()
+        return shared.checks.get(key).orEmpty().filter { holds(it, text, checked = key.length) }
     }
 
     // The issues of a cached sentence that ends with this text, for a request whose window starts in the middle of a sentence.

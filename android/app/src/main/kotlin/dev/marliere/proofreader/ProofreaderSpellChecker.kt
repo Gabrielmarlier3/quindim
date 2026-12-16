@@ -10,6 +10,7 @@ import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
 import dev.marliere.proofreader.check.apart
+import dev.marliere.proofreader.check.without
 
 private const val WAIT_FOR_SERVER = 10_000L
 
@@ -21,7 +22,7 @@ class ProofreaderSpellChecker : SpellCheckerService() {
         private lateinit var checker: Checker
 
         override fun onCreate() {
-            checker = Checker(Proofreader.shared(this@ProofreaderSpellChecker))
+            checker = Checker(Proofreader.shared(this@ProofreaderSpellChecker), Setup(this@ProofreaderSpellChecker).typingPause.toLong())
         }
 
         override fun onGetSuggestions(textInfo: TextInfo, suggestionsLimit: Int): SuggestionsInfo =
@@ -29,12 +30,14 @@ class ProofreaderSpellChecker : SpellCheckerService() {
 
         override fun onGetSentenceSuggestionsMultiple(textInfos: Array<TextInfo>, suggestionsLimit: Int): Array<SentenceSuggestionsInfo> {
             Health(this@ProofreaderSpellChecker).asked()
-            val ready = Setup(this@ProofreaderSpellChecker).ready
+            val setup = Setup(this@ProofreaderSpellChecker)
+            val ready = setup.ready && setup.enabled
+            val words = setup.words
             val supported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) supportedAttributes else 0
             return Array(textInfos.size) { i ->
                 val info = textInfos[i]
                 val mine = ready && !stepsAside(info.text, Underlined.running, Underlined.blind)
-                suggestionsOf(info, if (mine) checker.issues(info.text, WAIT_FOR_SERVER) else emptyList(), supported)
+                suggestionsOf(info, if (mine) without(checker.issues(info.text, WAIT_FOR_SERVER), words) else emptyList(), supported)
             }
         }
     }

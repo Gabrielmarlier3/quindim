@@ -32,8 +32,9 @@ type Word struct {
 }
 
 type Store struct {
-	db  *sql.DB
-	now func() time.Time
+	db      *sql.DB
+	now     func() time.Time
+	guesser *Guesser
 }
 
 const schema = `
@@ -59,6 +60,19 @@ CREATE TABLE IF NOT EXISTS answers (
 	day TEXT PRIMARY KEY,
 	memory INTEGER NOT NULL,
 	model INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dictionary (
+	original TEXT PRIMARY KEY,
+	suggestion TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS declined (
+	locale TEXT NOT NULL,
+	original TEXT NOT NULL,
+	PRIMARY KEY (locale, original)
+);
+CREATE TABLE IF NOT EXISTS meta (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL
 );`
 
 // Open opens or creates the database at path.
@@ -72,7 +86,17 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("memory: create the tables: %w", err)
 	}
-	return &Store{db: db, now: now}, nil
+	guesser, err := embedded()
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	store := &Store{db: db, now: now, guesser: guesser}
+	if err := store.load(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return store, nil
 }
 
 func (s *Store) Close() error {

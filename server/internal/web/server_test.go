@@ -177,3 +177,23 @@ func TestStatsSaysHowManySentencesCameFromMemory(t *testing.T) {
 		t.Fatal("stats answered without a key")
 	}
 }
+
+func (f *fake) Words(paragraphs []string, locale string) ([]check.Paragraph, error) {
+	return []check.Paragraph{{Issues: []check.Issue{{Original: "nao", Suggestion: "não"}}}}, nil
+}
+
+func TestWordsAnswersWithTheSureFixesAndNeedsTheKey(t *testing.T) {
+	handler := server(&fake{}).Handler()
+	for auth, want := range map[string]int{"": http.StatusUnauthorized, "Bearer " + key: http.StatusOK} {
+		request := httptest.NewRequest(http.MethodPost, "/v1/words", strings.NewReader(`{"paragraphs":["nao "],"locale":"pt-BR"}`))
+		request.Header.Set("Authorization", auth)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != want {
+			t.Fatalf("status with %q = %d, want %d", auth, response.Code, want)
+		}
+		if want == http.StatusOK && !strings.Contains(response.Body.String(), "não") {
+			t.Fatalf("body = %s", response.Body)
+		}
+	}
+}

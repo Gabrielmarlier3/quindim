@@ -35,7 +35,8 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
   - *Always ignore* puts a word in your dictionary, so it is not underlined on any site.
 - **Fixing spelling on its own:** off until you turn on *Fix spelling on its own* in the extension button. Spelling fixes (accents and misspelled words) then go into the text as soon as they come back, and grammar and punctuation stay underlined for you to decide.
   - A fixed word gets a dashed green underline. Hovering it, or putting the caret on it, opens a card with the old word: *Undo* puts it back and is taken as a turned-down fix, so the field leaves it alone and the server forgets the sentence; *Keep* removes the mark.
-  - It waits for a short pause in your typing, never touches the word at the caret or text the field already had when you first clicked in it, and keeps the caret where it was. The field's own `Ctrl+Z` undoes a fix too, and that fix is not made again in the field.
+  - A word with only one possible fix, such as "nao" or "dont", or an obvious typo, such as "porblema", does not wait for the AI: as soon as you finish it with a space, a line break or `, ; ? !`, the helper looks it up in its dictionary and it is swapped at once. The sentence is still checked by the AI afterwards. A last word sent with nothing after it is not looked up.
+  - A fix from the AI waits for a short pause in your typing, never touches the word at the caret or text the field already had when you first clicked in it, and keeps the caret where it was. The field's own `Ctrl+Z` undoes a fix too, and that fix is not made again in the field.
 - **The extension button:** turns checking on or off, everywhere or on the current site, and chooses between the helper of this computer and a server of your own.
 - **Advanced settings:** the shortcut, the pause before the sentence being typed is sent, the words of the dictionary and the sites turned off.
 
@@ -54,7 +55,15 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
   - A first answer is provisional: the next time the sentence comes, the AI is asked again in the background, and only two agreeing answers confirm it.
   - A sentence unused for 90 days is forgotten, and every use renews it.
   - Words that exist in no language you write and have one correction, such as "amanha", join a list once the AI marks them so in three different sentences, and are blocked for good if it ever fixes them otherwise. A sentence is also looked up with those words fixed, so "Vou amanha cedo." is answered at once when "Vou amanhã cedo." was checked before.
-  - *Ignore* on a fix makes the helper forget that sentence and keep the word out of the list.
+  - *Ignore* or *Undo* on a fix makes the helper forget that sentence and keep the word out of the list and out of the dictionary's quick fixes.
+- **Obvious typos:** a word that exists in neither language and is not in the dictionary is compared with the 38,000 most used Portuguese words. It is swapped only if all of this holds; otherwise it is left to the AI:
+  - the word it stands for is one change away: swapped letters, a doubled or missing double letter, an `h`, an accent, or a letter that sounds alike, such as `s` for `c`;
+  - that word is common, and at least ten times likelier than any other one change away, a neighbor key or a missing letter included;
+  - the typed word has four letters or more, unless only an accent differs;
+  - it is not a capitalized word in the middle of a sentence, an acronym, a tag, part of an address or of a hyphenated word, and you never undid its fix.
+
+  On a list of real typos it fixed about one in five of those the dictionary misses, with about one wrong or unwanted change in every thirteen. English typos are not guessed.
+- **The dictionary:** about 62,000 misspellings with a single fix, in Portuguese and English, built by `go run ./cmd/gendict` in `server/`, embedded in the helper and copied into its database. A word that is right in either language, such as "duvida" or "its", is left to the AI. Its sources and licenses are in [`server/internal/memory/data/NOTICE.md`](../server/internal/memory/data/NOTICE.md).
 
 ## Your subscription, and its limits
 

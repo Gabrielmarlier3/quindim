@@ -20,6 +20,7 @@ type Checker interface {
 	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
 	Forget(sentence, locale, original string) error
 	Answers() (int, int, error)
+	Words(paragraphs []string, locale string) ([]check.Paragraph, error)
 }
 
 type Server struct {
@@ -40,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.HandleFunc("POST /v1/check", s.check)
+	mux.HandleFunc("POST /v1/words", s.words)
 	mux.HandleFunc("POST /v1/forget", s.forget)
 	mux.HandleFunc("GET /v1/stats", s.stats)
 	return mux
@@ -90,10 +92,25 @@ func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, map[string]int{"days": 7, "memory": memory, "model": model})
 }
 
-func (s *Server) check(w http.ResponseWriter, r *http.Request) {
+// words answers at once with the sure fixes of single words, without asking the model.
+func (s *Server) words(w http.ResponseWriter, r *http.Request) {
+	paragraphs, locale, ok := s.paragraphs(w, r)
+	if !ok {
+		return
+	}
+	result, err := s.Service.Words(paragraphs, locale)
+	if err != nil {
+		reply(w, http.StatusInternalServerError, failure{Error: check.Describe(err).Code})
+		return
+	}
+	reply(w, http.StatusOK, map[string][]check.Paragraph{"paragraphs": result})
+}
+
+// paragraphs reads and validates a request for the errors of some paragraphs, answering it when it cannot be served.
+func (s *Server) paragraphs(w http.ResponseWriter, r *http.Request) ([]string, string, bool) {
 	if !s.authorized(r.Header.Get("Authorization")) {
 		reply(w, http.StatusUnauthorized, failure{Error: "unauthorized"})
-		return
+		return nil, "", false
 	}
 	var request struct {
 		Paragraphs []string `json:"paragraphs"`
@@ -105,20 +122,28 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			reply(w, http.StatusRequestEntityTooLarge, failure{Error: "too_large"})
-			return
+			return nil, "", false
 		}
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
-		return
+		return nil, "", false
 	}
 	locale, err := check.Validate(request.Paragraphs, request.Locale)
 	if err != nil {
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
+		return nil, "", false
+	}
+	return request.Paragraphs, locale, true
+}
+
+func (s *Server) check(w http.ResponseWriter, r *http.Request) {
+	paragraphs, locale, ok := s.paragraphs(w, r)
+	if !ok {
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), s.CheckTimeout)
 	defer cancel()
-	result, err := s.Service.Check(ctx, request.Paragraphs, locale)
+	result, err := s.Service.Check(ctx, paragraphs, locale)
 	if err == nil {
 		reply(w, http.StatusOK, map[string][]check.Paragraph{"paragraphs": result})
 		return

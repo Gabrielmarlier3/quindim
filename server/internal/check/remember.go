@@ -140,7 +140,7 @@ func (s *Service) Forget(sentence, locale, original string) error {
 		}
 	}
 	if word := strings.TrimSpace(original); word != "" && !strings.ContainsFunc(word, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.Mn, r) }) {
-		return s.Memory.Block(s.list(locale), word)
+		return s.Memory.Decline(s.list(locale), word)
 	}
 	return nil
 }

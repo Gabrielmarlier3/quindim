@@ -228,3 +228,16 @@ func TestEachCheckGoesToTheBackendItNamesAndAMissingOneSaysSo(t *testing.T) {
 	s.inPipe.Close()
 	<-s.stopped
 }
+
+func (f *fake) Words(paragraphs []string, locale string) ([]check.Paragraph, error) {
+	return []check.Paragraph{{Issues: []check.Issue{{Original: "nao", Suggestion: "não"}}}}, nil
+}
+
+func TestHostAnswersTheSureWords(t *testing.T) {
+	s := open(t, &fake{})
+	s.send(map[string]any{"id": "w1", "type": "words", "paragraphs": []string{"nao "}, "locale": "pt-BR"})
+	got := s.receive()
+	if got["id"] != "w1" || got["ok"] != true || len(got["paragraphs"].([]any)) != 1 {
+		t.Fatalf("words reply = %v", got)
+	}
+}

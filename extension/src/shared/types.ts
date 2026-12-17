@@ -7,6 +7,7 @@ export interface Issue {
   suggestion: string;
   kind: Kind;
   reason: string;
+  ask?: boolean;
 }
 
 export type CheckError =

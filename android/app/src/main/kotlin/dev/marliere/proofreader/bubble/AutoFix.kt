@@ -78,7 +78,7 @@ class FixMemory(initial: String = "") {
         private set
 
     private fun allowed(text: String, issue: Issue, caret: Int?): Boolean {
-        if (issue.kind != Kind.SPELLING || issue.suggestion.isEmpty()) return false
+        if (issue.kind != Kind.SPELLING || issue.ask || issue.suggestion.isEmpty()) return false
         if (issue.start < 0 || issue.end > text.length || text.substring(issue.start, issue.end) != issue.original) return false
         if (issue.start > 0 && text[issue.start - 1].isLetter()) return false
         if (issue.end < text.length && text[issue.end].isLetter()) return false

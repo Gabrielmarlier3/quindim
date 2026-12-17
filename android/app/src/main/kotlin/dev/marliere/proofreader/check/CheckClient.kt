@@ -48,6 +48,7 @@ private fun issuesOf(array: JSONArray?): List<Issue> {
             suggestion = item.optString("suggestion"),
             kind = Kind.of(item.optString("kind")),
             reason = item.optString("reason"),
+            ask = item.optBoolean("ask"),
         ).takeIf { it.start in 0..it.end }
     }
 }

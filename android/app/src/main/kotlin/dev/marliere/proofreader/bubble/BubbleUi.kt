@@ -317,7 +317,8 @@ private fun Walk(palette: Palette, model: BubbleModel, issue: Issue, actions: Bu
         PrimaryButton(stringResource(R.string.walk_apply), { actions.apply() }, Modifier.weight(1f), Glyph.CHECK)
         SecondaryButton(stringResource(R.string.walk_ignore), { actions.ignore() })
     }
-    if (total > 1) SecondaryButton(stringResource(R.string.walk_fix_all, total), { actions.fixAll() }, Modifier.fillMaxWidth())
+    val together = model.issues.count { !it.ask }
+    if (total > 1 && together > 0) SecondaryButton(stringResource(R.string.walk_fix_all, together), { actions.fixAll() }, Modifier.fillMaxWidth())
     model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
         Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
     }

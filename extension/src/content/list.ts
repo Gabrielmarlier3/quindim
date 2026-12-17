@@ -150,8 +150,10 @@ export class List {
     if (redraw) this.changed();
   }
 
+  // Applies the rows but those to ask about, which take a click of their own.
   private applyAll(rows: Row[]): void {
-    const issues = rows.map((r) => r.issue);
+    const issues = rows.map((r) => r.issue).filter((issue) => !issue.ask);
+    if (issues.length === 0) return;
     void this.actions.apply(issues).then((undo) => {
       this.say(counted(issues.length, "toast_applied_one", "toast_applied_many"), undo);
       this.changed();

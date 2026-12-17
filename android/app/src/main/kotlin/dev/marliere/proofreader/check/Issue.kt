@@ -14,7 +14,7 @@ enum class Kind {
     }
 }
 
-// One error of a sentence; start and end count UTF-16 code units, as the server and Kotlin strings do.
+// One error of a sentence; start and end count UTF-16 code units, as the server and Kotlin strings do. One to ask about is never fixed on its own.
 data class Issue(
     val start: Int,
     val end: Int,
@@ -22,6 +22,7 @@ data class Issue(
     val suggestion: String,
     val kind: Kind,
     val reason: String,
+    val ask: Boolean = false,
 )
 
 // Shrinks an issue to the words that change, so the underline and the replacement leave out the words it kept.

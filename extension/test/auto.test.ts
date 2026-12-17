@@ -34,6 +34,15 @@ describe("pickAutoFixes", () => {
     expect(apply.map((i) => i.original)).toEqual(["oque", "voce"]);
   });
 
+  it("leaves out one the server says to ask about", () => {
+    const line = "olha a pcia ";
+    const m = memory();
+    m.results.set(line.trim(), [{ ...issue(7, 11, "pcia", "pica"), ask: true }]);
+    expect(pickAutoFixes(issuesOf(m, line), line.length, m).apply).toEqual([]);
+    m.results.set(line.trim(), [issue(7, 11, "pcia", "pia")]);
+    expect(pickAutoFixes(issuesOf(m, line), line.length, m).apply).toHaveLength(1);
+  });
+
   it("leaves alone the word the caret touches", () => {
     const m = memory();
     expect(pickAutoFixes(issuesOf(m, text), 27, m).apply.map((i) => i.original)).toEqual(["oque"]);

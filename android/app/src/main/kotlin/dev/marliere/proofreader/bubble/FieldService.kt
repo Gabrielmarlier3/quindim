@@ -481,7 +481,7 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     override fun fixAll() {
         if (!reread()) return
-        rewrite(apart(model.issues))
+        rewrite(apart(model.issues.filter { !it.ask }))
     }
 
     override fun close() {

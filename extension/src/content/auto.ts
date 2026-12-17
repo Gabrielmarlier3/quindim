@@ -15,12 +15,12 @@ export function pairOf(issue: Pick<Issue, "original" | "suggestion">): string {
   return `${issue.original}\u0000${issue.suggestion}`;
 }
 
-// Picks the spelling fixes that go in on their own and names those an undo brought back, which are never made again.
+// Picks the spelling fixes that go in on their own, never one the server says to ask about, and names those an undo brought back, which are never made again.
 export function pickAutoFixes(located: Located[], caret: number, memory: AutoMemory): { apply: Located[]; reverted: string[] } {
   const apply: Located[] = [];
   const reverted: string[] = [];
   for (const issue of located) {
-    if (issue.kind !== "spelling" || memory.initial.has(issue.line) || memory.declined.has(pairOf(issue))) continue;
+    if (issue.kind !== "spelling" || issue.ask || memory.initial.has(issue.line) || memory.declined.has(pairOf(issue))) continue;
     if (memory.done.has(issue.key)) {
       reverted.push(pairOf(issue));
       continue;

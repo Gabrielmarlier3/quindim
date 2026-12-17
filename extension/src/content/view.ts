@@ -49,9 +49,10 @@ export function listView(issues: Located[], wanted: Filter, progress: Progress, 
     { filter: "all", label: t("filter_all"), count: issues.length, pressed: filter === "all" },
     ...present.map((k) => ({ filter: k, label: t(`kind_${k}`), count: issues.filter((i) => i.kind === k).length, pressed: filter === k })),
   ];
+  const together = shown.filter((i) => !i.ask).length;
   let applyLabel = t("list_apply_all");
-  if (filter !== "all") applyLabel = t(`list_apply_${filter}`, String(shown.length));
-  else if (loading) applyLabel = counted(shown.length, "list_apply_found_one", "list_apply_found_many");
+  if (filter !== "all") applyLabel = t(`list_apply_${filter}`, String(together));
+  else if (loading) applyLabel = counted(together, "list_apply_found_one", "list_apply_found_many");
   return {
     kind: "list",
     title: issues.length === 0 ? t("badge_checking") : counted(issues.length, loading ? "list_so_far_one" : "list_title_one", loading ? "list_so_far_many" : "list_title_many"),

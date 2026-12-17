@@ -33,6 +33,7 @@ class AutoFixTest {
         assertEquals(emptyList<Issue>(), FixMemory("eu nao").pick("eu nao", listOf(issue(3, "nao", "não")), null))
         assertEquals(emptyList<Issue>(), FixMemory().pick("eu nao", listOf(issue(3, "nao", "não")), 6))
         assertEquals(emptyList<Issue>(), FixMemory().pick("fomos la", listOf(issue(0, "fomos", "foi", Kind.GRAMMAR)), null))
+        assertEquals(emptyList<Issue>(), FixMemory().pick("a pcia ", listOf(issue(2, "pcia", "pica").copy(ask = true)), null))
     }
 
     @Test

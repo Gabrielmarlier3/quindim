@@ -36,7 +36,7 @@ class CheckClientTest {
                     } else if (path == "/v1/stats") {
                         "200 OK" to """{"days":7,"memory":3,"model":1}"""
                     } else {
-                        "200 OK" to """{"paragraphs":[{"issues":[{"start":16,"end":22,"original":"amanha","suggestion":"amanhã","kind":"spelling","reason":"Leva til."}]},{"issues":[]}]}"""
+                        "200 OK" to """{"paragraphs":[{"issues":[{"start":16,"end":22,"original":"amanha","suggestion":"amanhã","kind":"spelling","reason":"Leva til.","ask":true}]},{"issues":[]}]}"""
                     }
                     val bytes = answer.toByteArray(Charsets.UTF_8)
                     val out = it.getOutputStream()
@@ -56,7 +56,7 @@ class CheckClientTest {
     @Test
     fun sendsTheSentencesWithTheKeyAndReadsTheIssues() {
         val result = CheckClient(address, "right").check(listOf("Eu vou na praia amanha.", "Tudo certo aqui."), "pt-BR")
-        assertEquals(CheckResult.Ok(listOf(listOf(Issue(16, 22, "amanha", "amanhã", Kind.SPELLING, "Leva til.")), emptyList())), result)
+        assertEquals(CheckResult.Ok(listOf(listOf(Issue(16, 22, "amanha", "amanhã", Kind.SPELLING, "Leva til.", ask = true)), emptyList())), result)
         assertEquals("Bearer right", seen.single().first)
         assertEquals("pt-BR", seen.single().second.getString("locale"))
         assertEquals(2, seen.single().second.getJSONArray("paragraphs").length())

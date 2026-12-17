@@ -56,14 +56,14 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
   - A sentence unused for 90 days is forgotten, and every use renews it.
   - Words that exist in no language you write and have one correction, such as "amanha", join a list once the AI marks them so in three different sentences, and are blocked for good if it ever fixes them otherwise. A sentence is also looked up with those words fixed, so "Vou amanha cedo." is answered at once when "Vou amanhã cedo." was checked before.
   - *Ignore* or *Undo* on a fix makes the helper forget that sentence and keep the word out of the list and out of the dictionary's quick fixes.
-- **Obvious typos:** a word that exists in neither language and is not in the dictionary is compared with the 38,000 most used Portuguese words. It is swapped only if all of this holds; otherwise it is left to the AI:
-  - the word it stands for is one change away: swapped letters, a doubled or missing double letter, an `h`, an accent, or a letter that sounds alike, such as `s` for `c`;
-  - that word is common, and at least ten times likelier than any other one change away, a neighbor key or a missing letter included;
-  - the typed word has four letters or more, unless only an accent differs;
-  - it is not a capitalized word in the middle of a sentence, an acronym, a tag, part of an address or of a hyphenated word, and you never undid its fix.
-
-  On a list of real typos it fixed about one in five of those the dictionary misses, with about one wrong or unwanted change in every thirteen. English typos are not guessed.
-- **The dictionary:** about 62,000 misspellings with a single fix, in Portuguese and English, built by `go run ./cmd/gendict` in `server/`, embedded in the helper and copied into its database. A word that is right in either language, such as "duvida" or "its", is left to the AI. Its sources and licenses are in [`server/internal/memory/data/NOTICE.md`](../server/internal/memory/data/NOTICE.md).
+- **Obvious typos:** a word that exists in no list is compared with the 79,000 most used Portuguese words. The fix goes in only when it is all but sure, and everything else is left to the AI:
+  - the slips it undoes are missing accents, swapped letters, a doubled letter, half of a double one, a letter left out in the middle, and Portuguese spellings taken for one another, such as `g` for `j`, `ss` for `ç` or `ch` for `x`; a neighbor key is not one of them, for it was wrong too often;
+  - the right word must be common and far likelier than any other up to a few slips away, more so in a short word;
+  - a word that may not be finished, two words without the space between them, and diminutives and the like are left alone;
+  - so is any word used too often to be a slip: a typo must be at least ten times rarer than the right word.
+- **What is never touched without the AI:** a capitalized word in the middle of a sentence, a word in capitals, tags, addresses and code. The first word of a sentence only gets its accents. A Portuguese fix needs four in ten of the other words to be Portuguese, and an English one needs them not to be.
+- **Words only you write:** nothing that goes in on its own, the AI's fixes included, ever writes a word of [`never.txt`](../server/internal/memory/data/never.txt), a list of swear words and others that would embarrass you, one per line. Such a suggestion is only underlined, and *Apply all* leaves it out.
+- **The dictionary:** about 62,000 misspellings with a single fix, names and acronyms left out, in Portuguese and English, built by `go run ./cmd/gendict` in `server/`, embedded in the helper and copied into its database. A word that is right in either language, such as "duvida" or "its", is left to the AI. Its sources and licenses are in [`server/internal/memory/data/NOTICE.md`](../server/internal/memory/data/NOTICE.md).
 
 ## Your subscription, and its limits
 

@@ -32,9 +32,9 @@ type Word struct {
 }
 
 type Store struct {
-	db      *sql.DB
-	now     func() time.Time
-	guesser *Guesser
+	db    *sql.DB
+	now   func() time.Time
+	fixer *Fixer
 }
 
 const schema = `
@@ -86,12 +86,12 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("memory: create the tables: %w", err)
 	}
-	guesser, err := embedded()
+	fixer, err := embedded()
 	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	store := &Store{db: db, now: now, guesser: guesser}
+	store := &Store{db: db, now: now, fixer: fixer}
 	if err := store.load(); err != nil {
 		db.Close()
 		return nil, err

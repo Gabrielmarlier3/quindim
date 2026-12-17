@@ -5,27 +5,48 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
+	"iter"
+	"maps"
 	"os"
 	"os/exec"
-	"sort"
+	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"proofreader/internal/memory"
 )
 
+const dictionaryWords = 50_000
+
+type sources struct {
+	freq, english, codespell, names, stems string
+	pt, en                                 checker
+	jobs                                   int
+}
+
 func main() {
-	freq := flag.String("freq", "", "Portuguese word frequency list, one \"word count\" per line")
-	english := flag.String("english", "", "English word list with contractions, one word per line")
-	codespell := flag.String("codespell", "", "codespell dictionary.txt")
+	var from sources
+	flag.StringVar(&from.freq, "freq", "", "Portuguese word frequency list, one \"word count\" per line, the most used first")
+	flag.StringVar(&from.english, "english", "", "English word list with contractions, one word per line")
+	flag.StringVar(&from.codespell, "codespell", "", "codespell dictionary.txt")
+	flag.StringVar(&from.names, "names", "", "names to leave alone, one per line")
+	flag.IntVar(&from.jobs, "jobs", max(1, runtime.NumCPU()/2), "how many hunspell processes to ask at once")
 	hunspell := flag.String("hunspell", "hunspell", "hunspell binary")
-	ptDict := flag.String("pt", "/usr/share/hunspell/pt_BR", "Portuguese hunspell dictionary")
+	pt := flag.String("pt", "/usr/share/hunspell/pt_BR", "Portuguese hunspell dictionary")
+	en := flag.String("en", "/usr/share/hunspell/en_US", "English hunspell dictionary")
 	out := flag.String("out", "internal/memory/data/dictionary.tsv.gz", "file of misspellings to write")
-	words := flag.String("words", "internal/memory/data/words.tsv.gz", "file of words to guess from to write")
+	words := flag.String("words", "internal/memory/data/words.gz", "file of words to guess from to write")
 	flag.Parse()
-	if err := run(*freq, *english, *codespell, *out, *words, speller(*hunspell, *ptDict)); err != nil {
+	from.stems = *pt + ".dic"
+	from.pt, from.en = speller(*hunspell, *pt), speller(*hunspell, *en)
+	if err := run(from, *out, *words); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -33,24 +54,47 @@ func main() {
 
 // speller returns the words of a list that hunspell accepts.
 func speller(binary, dict string) checker {
-	return func(words []string) (map[string]bool, error) {
+	return func(words iter.Seq[string]) (map[string]bool, error) {
 		cmd := exec.Command(binary, "-i", "utf-8", "-d", dict, "-G")
-		cmd.Stdin = strings.NewReader(strings.Join(words, "\n") + "\n")
 		cmd.Stderr = os.Stderr
-		output, err := cmd.Output()
+		in, err := cmd.StdinPipe()
 		if err != nil {
-			return nil, fmt.Errorf("run hunspell: %w", err)
+			return nil, fmt.Errorf("open hunspell: %w", err)
 		}
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			return nil, fmt.Errorf("open hunspell: %w", err)
+		}
+		if err := cmd.Start(); err != nil {
+			return nil, fmt.Errorf("start hunspell: %w", err)
+		}
+		sent := make(chan error, 1)
+		go func() { sent <- send(in, words) }()
 		accepted := map[string]bool{}
-		for _, word := range strings.Fields(string(output)) {
-			accepted[word] = true
+		answers := bufio.NewScanner(out)
+		for answers.Scan() {
+			if word := strings.TrimSpace(answers.Text()); word != "" {
+				accepted[word] = true
+			}
+		}
+		if err := errors.Join(answers.Err(), <-sent, cmd.Wait()); err != nil {
+			return nil, fmt.Errorf("run hunspell: %w", err)
 		}
 		return accepted, nil
 	}
 }
 
-func run(freq, english, codespell, out, words string, pt checker) error {
-	portuguese, err := lines(freq)
+func send(in io.WriteCloser, words iter.Seq[string]) error {
+	buffered := bufio.NewWriterSize(in, 1<<16)
+	for word := range words {
+		buffered.WriteString(word)
+		buffered.WriteByte('\n')
+	}
+	return errors.Join(buffered.Flush(), in.Close())
+}
+
+func run(from sources, out, words string) error {
+	portuguese, err := lines(from.freq)
 	if err != nil {
 		return err
 	}
@@ -60,19 +104,23 @@ func run(freq, english, codespell, out, words string, pt checker) error {
 		portuguese[i] = word
 		counts[word], _ = strconv.Atoi(count)
 	}
-	englishWords, err := lines(english)
+	english, err := lines(from.english)
 	if err != nil {
 		return err
 	}
-	typos, err := lines(codespell)
+	typos, err := lines(from.codespell)
 	if err != nil {
 		return err
 	}
-	entries, err := build(portuguese, counts, englishWords, typos, pt)
+	entries, err := build(portuguese[:min(len(portuguese), dictionaryWords)], counts, english, typos, from.pt)
 	if err != nil {
 		return err
 	}
-	size, err := write(out, entries)
+	size, err := write(out, func(to io.Writer) {
+		for _, word := range slices.Sorted(maps.Keys(entries)) {
+			fmt.Fprintf(to, "%s\t%s\n", word, entries[word])
+		}
+	})
 	if err != nil {
 		return err
 	}
@@ -84,20 +132,34 @@ func run(freq, english, codespell, out, words string, pt checker) error {
 	}
 	fmt.Printf("%d fixes, %d ambiguous words, %d bytes\n", fixes, len(entries)-fixes, size)
 
-	list, err := guessable(portuguese, counts, englishWords, pt)
+	names, err := lines(from.names)
 	if err != nil {
 		return err
 	}
-	if size, err = write(words, list); err != nil {
+	stems, err := lines(from.stems)
+	if err != nil {
 		return err
 	}
-	protected := 0
-	for _, count := range list {
-		if count == "" {
-			protected++
+	for i, stem := range stems {
+		stems[i], _, _ = strings.Cut(stem, "/")
+	}
+	known, err := frequent(counts, from.pt)
+	if err != nil {
+		return err
+	}
+	protected, err := protect(known, counts, from.pt, from.en, from.jobs, english, names, stems)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		if lower := strings.ToLower(name); entries[lower] != "" {
+			protected[lower] = true
 		}
 	}
-	fmt.Printf("%d words to guess from, %d protected words, %d bytes\n", len(list)-protected, protected, size)
+	if size, err = write(words, func(to io.Writer) { list(to, known, protected) }); err != nil {
+		return err
+	}
+	fmt.Printf("%d frequent words, %d others to leave alone, %d bytes\n", len(known), len(protected), size)
 	return nil
 }
 
@@ -115,21 +177,35 @@ func lines(path string) ([]string, error) {
 	return out, scanner.Err()
 }
 
-// write keeps the entries, sorted and gzipped, and returns the size of the file.
-func write(path string, entries map[string]string) (int, error) {
-	keys := make([]string, 0, len(entries))
-	for key := range entries {
-		keys = append(keys, key)
+// list writes the words in order, each as how many letters it shares with the one before, as a letter from A on, the rest of it and, for a known one,
+// how often it is used, in quarters of a power of two.
+func list(to io.Writer, known map[string]int, protected map[string]bool) {
+	all := slices.Collect(maps.Keys(known))
+	all = slices.AppendSeq(all, maps.Keys(protected))
+	slices.Sort(all)
+	previous := ""
+	for _, word := range all {
+		shared := 0
+		for shared < min(len(word), len(previous)) && word[shared] == previous[shared] {
+			shared++
+		}
+		fmt.Fprintf(to, "%c%s", 'A'+shared, word[shared:])
+		if count := known[word]; count > 0 {
+			fmt.Fprintf(to, "\t%d", memory.Quarters(count))
+		}
+		fmt.Fprintln(to)
+		previous = word
 	}
-	sort.Strings(keys)
+}
+
+// write keeps what fill writes, gzipped, and returns the size of the file.
+func write(path string, fill func(io.Writer)) (int, error) {
 	var buffer bytes.Buffer
 	zipped, err := gzip.NewWriterLevel(&buffer, gzip.BestCompression)
 	if err != nil {
 		return 0, err
 	}
-	for _, key := range keys {
-		fmt.Fprintf(zipped, "%s\t%s\n", key, entries[key])
-	}
+	fill(zipped)
 	if err := zipped.Close(); err != nil {
 		return 0, err
 	}

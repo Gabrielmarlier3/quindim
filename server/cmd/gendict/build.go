@@ -1,13 +1,15 @@
 package main
 
 import (
+	"iter"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"proofreader/internal/memory"
 )
 
-type checker func(words []string) (map[string]bool, error)
+type checker func(words iter.Seq[string]) (map[string]bool, error)
 
 var contractions = []string{"n't", "'re", "'ve", "'ll", "'m", "'d"}
 
@@ -16,7 +18,7 @@ const (
 	dominance    = 100
 )
 
-// build maps each misspelling to its only fix, or to "" for a word that is right both with and without the accent.
+// build maps each misspelling to its only fix, or to "" for a word that is right both with and without the accent, or is a name or an acronym without it.
 func build(portuguese []string, counts map[string]int, english, typos []string, pt checker) (map[string]string, error) {
 	accented := map[string][]string{}
 	var candidates []string
@@ -27,7 +29,7 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 			candidates = append(candidates, word, title(word))
 		}
 	}
-	real, err := pt(candidates)
+	real, err := pt(slices.Values(candidates))
 	if err != nil {
 		return nil, err
 	}
@@ -65,15 +67,15 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 
 	var wrong []string
 	for word := range accented {
-		wrong = append(wrong, word, title(word))
+		wrong = append(wrong, word, title(word), strings.ToUpper(word))
 	}
 	for word := range contracted {
 		wrong = append(wrong, word, title(word))
 	}
 	for word := range misspelled {
-		wrong = append(wrong, word, title(word))
+		wrong = append(wrong, word, title(word), strings.ToUpper(word))
 	}
-	inPortuguese, err := pt(wrong)
+	inPortuguese, err := pt(slices.Values(wrong))
 	if err != nil {
 		return nil, err
 	}
@@ -82,10 +84,11 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 		inEnglish[word] = true
 	}
 	exists := func(word string) bool { return inPortuguese[word] || inEnglish[word] }
+	name := func(word string) bool { return inPortuguese[title(word)] || inPortuguese[strings.ToUpper(word)] }
 
 	entries := map[string]string{}
 	for bare, fix := range misspelled {
-		if !exists(bare) && !exists(title(bare)) {
+		if !exists(bare) && !exists(title(bare)) && !name(bare) && (counts[fix] == 0 || !ownWord(bare, fix, counts)) {
 			entries[bare] = fix
 		}
 	}
@@ -95,18 +98,11 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 		}
 	}
 	for bare, words := range accented {
-		name := false
-		for _, word := range words {
-			name = name || proper[word]
+		fix := top(words, counts)
+		if exists(bare) || name(bare) || ownWord(bare, fix, counts) || !dominant(words, counts) || (proper[fix] && inEnglish[title(bare)]) {
+			fix = ""
 		}
-		switch {
-		case exists(bare) || !dominant(words, counts):
-			entries[bare] = ""
-		case name && (inEnglish[title(bare)] || inPortuguese[title(bare)]):
-			entries[bare] = ""
-		default:
-			entries[bare] = top(words, counts)
-		}
+		entries[bare] = fix
 	}
 	return entries, nil
 }

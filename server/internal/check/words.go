@@ -11,79 +11,131 @@ import (
 
 var wordReasons = map[string]string{"pt-BR": "Grafia correta da palavra.", "en": "Correct spelling of the word."}
 
-var guessReasons = map[string]string{"pt-BR": "Provável erro de digitação.", "en": "Likely a typing slip."}
+var typoReasons = map[string]string{"pt-BR": "Provável erro de digitação.", "en": "Likely a typing slip."}
 
-// Words fixes, without the model, the words of each paragraph that have only one possible fix, or one far likelier than any other.
+// portugueseShare is how much of the other words must be Portuguese for a word to be fixed as one.
+const portugueseShare = 0.4
+
+// Words fixes, without the model, the words of each paragraph that were all but surely meant to be another, and leaves the rest to the check.
 func (s *Service) Words(paragraphs []string, locale string) ([]Paragraph, error) {
 	result := make([]Paragraph, len(paragraphs))
 	for i, p := range paragraphs {
-		result[i] = Paragraph{Issues: []Issue{}}
-		if s.Memory == nil {
-			continue
-		}
-		var spans [][2]int
-		var lower []string
-		for _, span := range memory.Tokens(p) {
-			if utf8.RuneCountInString(p[span[0]:span[1]]) < 2 || inAddress(p, span) || byApostrophe(p, span) {
-				continue
-			}
-			spans = append(spans, span)
-			lower = append(lower, strings.ToLower(p[span[0]:span[1]]))
-		}
-		words, err := s.Memory.Lookup(s.list(locale), lower)
+		issues, err := s.sure(p, locale)
 		if err != nil {
-			return nil, fmt.Errorf("check: look up the words: %w", err)
+			return nil, err
 		}
-		var unknown []string
-		for k, span := range spans {
-			if _, known := words[lower[k]]; !known && mayGuess(p, span) {
-				unknown = append(unknown, lower[k])
-			}
-		}
-		guesses, err := s.Memory.Guess(s.list(locale), unknown)
-		if err != nil {
-			return nil, fmt.Errorf("check: guess the words: %w", err)
-		}
-		for k, span := range spans {
-			word, known := words[lower[k]]
-			if !known {
-				fix, guessed := guesses[lower[k]]
-				if !guessed || !mayGuess(p, span) {
-					continue
-				}
-				word = memory.Word{Suggestion: fix, Reason: guessReasons[locale]}
-			}
-			token := p[span[0]:span[1]]
-			reason := word.Reason
-			if reason == "" {
-				reason = wordReasons[locale]
-			}
-			result[i].Issues = append(result[i].Issues, Issue{
-				Start:      units(p[:span[0]]),
-				End:        units(p[:span[1]]),
-				Original:   token,
-				Suggestion: sameCase(token, word.Suggestion),
-				Kind:       "spelling",
-				Reason:     reason,
-			})
-		}
+		result[i] = Paragraph{Issues: issues}
 	}
 	return result, nil
 }
 
-// mayGuess says whether a token reads as an ordinary word, not a name, an acronym, a tag or a piece of code.
-func mayGuess(text string, span [2]int) bool {
+func (s *Service) sure(text, locale string) ([]Issue, error) {
+	issues := []Issue{}
+	if s.Memory == nil {
+		return issues, nil
+	}
+	tokens := memory.Tokens(text)
+	lower := make([]string, len(tokens))
+	for i, span := range tokens {
+		lower[i] = strings.ToLower(text[span[0]:span[1]])
+	}
+	words, err := s.Memory.Lookup(s.list(locale), lower)
+	if err != nil {
+		return nil, fmt.Errorf("check: look up the words: %w", err)
+	}
+	var unknown []string
+	for _, word := range lower {
+		if _, known := words[word]; !known {
+			unknown = append(unknown, word)
+		}
+	}
+	typos, err := s.Memory.Typos(s.list(locale), unknown)
+	if err != nil {
+		return nil, fmt.Errorf("check: look for typos: %w", err)
+	}
+	for word, fix := range typos {
+		words[word] = memory.Word{Suggestion: fix, Reason: typoReasons[locale]}
+	}
+
+	portuguese := 0
+	isPortuguese := func(word string) bool {
+		return s.Memory.Common(word) || s.Memory.Common(strings.ToLower(words[word].Suggestion))
+	}
+	for _, word := range lower {
+		if isPortuguese(word) {
+			portuguese++
+		}
+	}
+	for i, span := range tokens {
+		word, known := words[lower[i]]
+		token := text[span[0]:span[1]]
+		freedom := mayTouch(text, span)
+		if !known || freedom == nothing || (freedom == accentsOnly && (s.Memory.Name(lower[i]) || !sameLetters(token, word.Suggestion))) {
+			continue
+		}
+		if word.Kind == "" {
+			others, own := len(tokens)-1, 0
+			if isPortuguese(lower[i]) {
+				own = 1
+			}
+			inPortuguese := locale == "pt-BR"
+			if others > 0 {
+				inPortuguese = float64(portuguese-own) >= portugueseShare*float64(others)
+			}
+			if s.Memory.Common(strings.ToLower(word.Suggestion)) != inPortuguese {
+				continue
+			}
+		}
+		reason := word.Reason
+		if reason == "" {
+			reason = wordReasons[locale]
+		}
+		issues = append(issues, Issue{
+			Start:      units(text[:span[0]]),
+			End:        units(text[:span[1]]),
+			Original:   token,
+			Suggestion: sameCase(token, word.Suggestion),
+			Kind:       "spelling",
+			Reason:     reason,
+		})
+	}
+	return issues, nil
+}
+
+// What may be fixed in a token without asking.
+const (
+	nothing = iota
+	accentsOnly
+	anything
+)
+
+// mayTouch says how much of a token may be fixed: nothing of what reads as a name, an acronym, a tag or a piece of code, and only the missing accents of the first word of a sentence, which may be a name too.
+func mayTouch(text string, span [2]int) int {
 	token := text[span[0]:span[1]]
 	first, size := utf8.DecodeRuneInString(token)
-	if rest := token[size:]; rest != strings.ToLower(rest) {
-		return false
+	if rest := token[size:]; rest == "" || rest != strings.ToLower(rest) || inAddress(text, span) || byApostrophe(text, span) {
+		return nothing
 	}
 	before, _ := utf8.DecodeLastRuneInString(text[:span[0]])
 	after, _ := utf8.DecodeRuneInString(text[span[1]:])
-	if strings.ContainsRune("@#-_$\\", before) || strings.ContainsRune("-_(", after) || unicode.IsDigit(before) || unicode.IsDigit(after) {
-		return false
+	if strings.ContainsRune("@#-_$\\\u00ad", before) || strings.ContainsRune("-_(\u00ad", after) || unicode.IsDigit(before) || unicode.IsDigit(after) {
+		return nothing
 	}
-	return !unicode.IsUpper(first) || startsSentence(text[:span[0]])
+	switch {
+	case !unicode.IsUpper(first):
+		return anything
+	case startsSentence(text[:span[0]]):
+		return accentsOnly
+	}
+	return nothing
+}
+
+// sameLetters says whether a fix only adds accents or an apostrophe to a token without any.
+func sameLetters(token, fix string) bool {
+	plain := func(word string) string {
+		return memory.Bare(strings.ToLower(strings.NewReplacer("'", "", "’", "").Replace(word)))
+	}
+	return strings.ToLower(token) == plain(fix)
 }
 
 // startsSentence says whether what comes next opens a sentence.

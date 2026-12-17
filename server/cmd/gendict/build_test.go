@@ -1,15 +1,20 @@
 package main
 
-import "testing"
+import (
+	"iter"
+	"testing"
+
+	"proofreader/internal/memory"
+)
 
 func accepting(known ...string) checker {
-	return func(words []string) (map[string]bool, error) {
+	return func(words iter.Seq[string]) (map[string]bool, error) {
 		set := map[string]bool{}
 		for _, word := range known {
 			set[word] = true
 		}
 		out := map[string]bool{}
-		for _, word := range words {
+		for word := range words {
 			if set[word] {
 				out[word] = true
 			}
@@ -38,6 +43,44 @@ func TestOnlyMisspellingsWithASingleFixGetOne(t *testing.T) {
 	for _, word := range []string{"its", "wich", "cats", "inventada"} {
 		if fix := entries[word]; fix != "" {
 			t.Errorf("%s: got the fix %q, want none", word, fix)
+		}
+	}
+}
+
+func TestRealWordsASlipAwayAreProtected(t *testing.T) {
+	counts := map[string]int{"comprimento": 50000, "situação": 9000, "acabar": 90000, "colidiram": 198, "raro": 25, "inventada": 4000, "pouquissimo": 3, "acabbar": 9500, "acabarr": 5}
+	pt := accepting("Comprimento", "Situação", "Acabar", "Colidiram", "Raro", "COMPRIMENNTO", "SITUAÇÃÕ", "SITUÁÇÃO", "COLIDIAM")
+	known, err := frequent(counts, pt)
+	if err != nil {
+		t.Fatalf("frequent: %v", err)
+	}
+	if len(known) != 5 || known["comprimento"] != memory.Uses(memory.Quarters(50000)) {
+		t.Fatalf("known %v", known)
+	}
+	protected, err := protect(known, counts, pt, accepting("COMPRIMETNO"), 2, []string{"Situasão"})
+	if err != nil {
+		t.Fatalf("protect: %v", err)
+	}
+	for _, word := range []string{"comprimennto", "situáção", "colidiam", "comprimetno", "situasão", "acabbar"} {
+		if !protected[word] {
+			t.Errorf("%s is not protected: %v", word, protected)
+		}
+	}
+	if protected["comprimento"] || protected["acabarr"] {
+		t.Errorf("protected %v", protected)
+	}
+}
+
+func TestNamesAndWordsUsedWithoutTheAccentAreLeftAlone(t *testing.T) {
+	entries, err := build([]string{"anã", "romã", "não", "pé", "luís", "três"},
+		map[string]int{"anã": 558, "ana": 6115, "romã": 900, "não": 900000, "nao": 2000, "pé": 60000, "luís": 1300, "luis": 3400, "três": 90000},
+		nil, []string{"aneel->anneal"}, accepting("anã", "romã", "não", "pé", "Luís", "três", "Roma", "PE", "ANEEL"))
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	for word, want := range map[string]string{"ana": "", "roma": "", "nao": "não", "pe": "", "luis": "", "tres": "três", "aneel": ""} {
+		if entries[word] != want {
+			t.Errorf("%s: got %q, want %q", word, entries[word], want)
 		}
 	}
 }

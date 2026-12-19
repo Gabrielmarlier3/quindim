@@ -4,8 +4,7 @@ import { doubts } from "./words/doubts";
 import { readLists, readNever, writesNever, type Lists } from "./words/lists";
 import { sure } from "./words/sure";
 
-const declinedKey = "declined";
-const declinedKept = 5000;
+const nobody: ReadonlySet<string> = new Set();
 
 // Loads something once, and again after a failure.
 function once<T>(load: () => Promise<T>): () => Promise<T> {
@@ -25,37 +24,22 @@ const never = once(async () => readNever(await (await read("data/never.txt")).te
 // The word lists that come with the extension, in memory until the browser puts the service worker to sleep.
 export const lists: () => Promise<Lists> = once(async () => readLists(async (path) => (await read(path)).arrayBuffer(), await never()));
 
-async function declined(): Promise<string[]> {
-  const stored = (await chrome.storage.local.get(declinedKey))[declinedKey];
-  return Array.isArray(stored) ? (stored as string[]) : [];
-}
-
-function fixesOf(known: Lists, text: string, locale: string, refused: ReadonlySet<string>): Issue[] {
-  return sure(known, text, locale, refused).map(({ typo, ...fix }) => ({ ...fix, kind: "spelling", reason: t(typo ? "reason_typo" : "reason_word") }));
+function fixesOf(known: Lists, text: string, locale: string): Issue[] {
+  return sure(known, text, locale, nobody).map(({ typo, ...fix }) => ({ ...fix, kind: "spelling", reason: t(typo ? "reason_typo" : "reason_word") }));
 }
 
 // Fixes, on this computer, the words of a text that were all but surely meant to be another.
 export async function fixWords(text: string, locale: string): Promise<Issue[]> {
-  const [known, refused] = await Promise.all([lists(), declined()]);
-  return fixesOf(known, text, locale, new Set(refused));
+  return fixesOf(await lists(), text, locale);
 }
 
 // Checks paragraphs on this computer, for who has no AI: the sure fixes, and the words in no list, for the person to choose what they were meant to be.
 export async function checkWords(paragraphs: string[], locale: string): Promise<Issue[][]> {
-  const [known, kept] = await Promise.all([lists(), declined()]);
-  const refused = new Set(kept);
+  const known = await lists();
   return paragraphs.map((text) => {
-    const unsure = doubts(known, text, locale, refused).map(({ options, ...doubt }): Issue => ({ ...doubt, suggestion: options[0]!, options, ask: true, kind: "spelling", reason: t("reason_doubt") }));
-    return [...fixesOf(known, text, locale, refused), ...unsure].sort((a, b) => a.start - b.start);
+    const unsure = doubts(known, text, locale, nobody).map(({ options, ...doubt }): Issue => ({ ...doubt, suggestion: options[0]!, options, ask: true, kind: "spelling", reason: t("reason_doubt") }));
+    return [...fixesOf(known, text, locale), ...unsure].sort((a, b) => a.start - b.start);
   });
-}
-
-// Keeps a word whose fix the person turned down from being fixed on its own again on this computer.
-export async function decline(original: string): Promise<void> {
-  const word = original.trim().toLowerCase();
-  if (!/^[\p{L}\p{Mn}]+$/u.test(word)) return;
-  const kept = (await declined()).filter((other) => other !== word);
-  await chrome.storage.local.set({ [declinedKey]: [...kept, word].slice(-declinedKept) });
 }
 
 // Marks the suggestions that would write a word only the person may write, so that nothing applies them without asking.

@@ -90,6 +90,7 @@ export class Overlay {
           highlight.style.height = `${box.bottom - box.top}px`;
           this.lines.append(highlight);
         }
+        if (snapshot.marks.some(({ issue }) => issue.at < mark.issue.until && mark.issue.at < issue.until)) continue;
         const line = element("div", "line fixed");
         place(line, box.left, box.bottom - 2);
         line.style.width = `${box.right - box.left}px`;
@@ -278,6 +279,16 @@ export class Overlay {
       void this.actions.undoFix(mark);
     });
     actions.append(keep, undo);
+    const word = wordOf({ kind: "spelling", original: mark.suggestion });
+    if (word) {
+      const always = button("quiet link");
+      always.append(icon(icons.book, 14), element("span", "", t("list_always", word)));
+      always.addEventListener("click", () => {
+        this.hideCard();
+        void this.actions.ignoreFix(mark);
+      });
+      nodes.push(always);
+    }
     nodes.push(actions);
     return nodes;
   }

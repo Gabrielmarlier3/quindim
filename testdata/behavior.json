@@ -1,0 +1,287 @@
+[
+  {"rule": 1, "name": "a word is fixed once, whoever wants it changed again", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"offer": "longe>distante", "fixed": false},
+    {"type": "da casa "},
+    {"offer": "longe>distante", "fixed": false},
+    {"text": "foi muito longe da casa "},
+    {"marks": ["lonje>longe"]}
+  ]},
+  {"rule": 1, "name": "a fix that adds a space counts as one word", "steps": [
+    {"type": "sabe oque "},
+    {"offer": "oque>o que", "fixed": true},
+    {"offer": "que>quê", "fixed": false},
+    {"marks": ["oque>o que"]}
+  ]},
+  {"rule": 1, "name": "a suggestion of the very same word is none", "steps": [
+    {"type": "foi muito longe "},
+    {"offer": "longe>longe", "fixed": false},
+    {"marks": []}
+  ]},
+  {"rule": 2, "name": "an AI that disagrees with a fix may only show it", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"offer": "longe>distante", "fixed": false},
+    {"show": "longe>distante", "kind": "spelling", "shown": true},
+    {"choose": "longe>distante", "kind": "spelling"},
+    {"text": "foi muito distante "},
+    {"marks": []}
+  ]},
+  {"rule": 3, "name": "taken back by the button", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"undo": "longe"},
+    {"text": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"offer": "lonje>distante", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false},
+    {"show": "lonje>distante", "kind": "spelling", "shown": false},
+    {"marks": []}
+  ]},
+  {"rule": 3, "name": "taken back, also where it is typed later in the same text", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"undo": "longe"},
+    {"type": "da casa. ele mora lonje "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "taken back by the undo of the field or of its editor", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"becomes": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"offer": "lonje>distante", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false},
+    {"type": "da casa "},
+    {"offer": "lonje>longe", "fixed": false}
+  ]},
+  {"rule": 3, "name": "taken back by an undo that only puts a last letter back", "steps": [
+    {"type": "minha casaa nova "},
+    {"offer": "casaa>casa", "fixed": true},
+    {"becomes": "minha casaa nova "},
+    {"offer": "casaa>casa", "fixed": false},
+    {"marks": []},
+    {"show": "casaa>casa", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "taken back by an undo that only puts a first letter back", "steps": [
+    {"type": "minha ccasa nova "},
+    {"offer": "ccasa>casa", "fixed": true},
+    {"becomes": "minha ccasa nova "},
+    {"offer": "ccasa>casa", "fixed": false},
+    {"marks": []},
+    {"show": "ccasa>casa", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "taken back by an undo that only takes a letter out", "steps": [
+    {"type": "minha cas nova "},
+    {"offer": "cas>casa", "fixed": true},
+    {"becomes": "minha cas nova "},
+    {"offer": "cas>casa", "fixed": false},
+    {"marks": []},
+    {"show": "cas>casa", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "taken back by an undo that also takes what was typed after", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"type": "da "},
+    {"becomes": "foi muito lonje"},
+    {"type": " "},
+    {"offer": "lonje>longe", "fixed": false}
+  ]},
+  {"rule": 3, "name": "erased and typed again as it was", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 6},
+    {"type": "lonje "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"offer": "lonje>distante", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "erased in part and typed again as it was", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 3},
+    {"type": "je "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "erased and typed again in the middle of the text", "steps": [
+    {"type": "ela mora lonje daqui "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"caret": 14},
+    {"back": 5},
+    {"type": "lonje"},
+    {"caret": 21},
+    {"offer": "lonje>longe", "fixed": false},
+    {"offer": "lonje>distante", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "another word typed in its place in the middle of the text", "steps": [
+    {"type": "ela mora lonje daqui "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"caret": 14},
+    {"back": 5},
+    {"type": "perto, muito lonje"},
+    {"caret": 34},
+    {"offer": "lonje>longe", "fixed": true}
+  ]},
+  {"rule": 3, "name": "erased with the words before it and typed again", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 12},
+    {"type": "muito lonje "},
+    {"offer": "lonje>longe", "fixed": true}
+  ]},
+  {"rule": 3, "name": "a word erased for another one leaves the mistake to be fixed elsewhere", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 6},
+    {"type": "perto, ela mora lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"text": "foi muito perto, ela mora longe "}
+  ]},
+  {"rule": 3, "name": "taken back, when the AI took the comma for part of the word", "steps": [
+    {"type": "foi muito lonje, e voltou "},
+    {"offer": "lonje,>longe,", "fixed": true},
+    {"undo": "longe,"},
+    {"type": "de la lonje "},
+    {"offer": "lonje>longe", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 3, "name": "taken back, when the AI calls it grammar", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"undo": "longe"},
+    {"show": "lonje>longe", "kind": "grammar", "shown": false},
+    {"show": "lonje>distante", "kind": "grammar", "shown": false}
+  ]},
+  {"rule": 4, "name": "a field emptied at once, as by sending, starts over", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"undo": "longe"},
+    {"becomes": ""},
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true}
+  ]},
+  {"rule": 6, "name": "a word the person chose", "steps": [
+    {"type": "deu xabu ontem "},
+    {"choose": "xabu>chabu", "kind": "grammar"},
+    {"offer": "chabu>problema", "fixed": false},
+    {"type": "de noite "},
+    {"offer": "chabu>problema", "fixed": false},
+    {"show": "chabu>problema", "kind": "spelling", "shown": true}
+  ]},
+  {"rule": 6, "name": "a word the person chose, with another typed right before it", "steps": [
+    {"type": "deu xabu ontem "},
+    {"choose": "xabu>chabu", "kind": "spelling"},
+    {"caret": 4},
+    {"type": "cada "},
+    {"offer": "chabu>problema", "fixed": false},
+    {"text": "deu cada chabu ontem "}
+  ]},
+  {"rule": 6, "name": "a word the person chose, joined to the next for a moment", "steps": [
+    {"type": "deu xabu ontem "},
+    {"choose": "xabu>chabu", "kind": "spelling"},
+    {"caret": 10},
+    {"back": 1},
+    {"type": " "},
+    {"offer": "chabu>problema", "fixed": false}
+  ]},
+  {"rule": 7, "name": "a misspelled word ignored", "steps": [
+    {"type": "foi muito lonje "},
+    {"ignore": "lonje>longe", "kind": "spelling"},
+    {"offer": "lonje>longe", "fixed": false},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false},
+    {"show": "lonje>distante", "kind": "spelling", "shown": false},
+    {"type": "e voltou "},
+    {"show": "lonje>longe", "kind": "spelling", "shown": false}
+  ]},
+  {"rule": 7, "name": "a grammar mistake ignored, as the sentence goes on and the AI rewords it", "steps": [
+    {"type": "a gente fomos la "},
+    {"ignore": "fomos>foi", "kind": "grammar"},
+    {"show": "fomos>foi", "kind": "grammar", "shown": false},
+    {"type": "ontem "},
+    {"show": "fomos>foi", "kind": "grammar", "shown": false},
+    {"show": "fomos>foram", "kind": "grammar", "shown": false},
+    {"offer": "fomos>foi", "fixed": false}
+  ]},
+  {"rule": 8, "name": "pasted text is only shown", "steps": [
+    {"paste": "vou mecher nisso "},
+    {"offer": "mecher>mexer", "fixed": false},
+    {"show": "mecher>mexer", "kind": "spelling", "shown": true},
+    {"type": "nao "},
+    {"offer": "nao>não", "fixed": true},
+    {"offer": "mecher>mexer", "fixed": false}
+  ]},
+  {"rule": 8, "name": "text pasted in the middle", "steps": [
+    {"type": "um tres "},
+    {"caret": 3},
+    {"paste": "dois mecher "},
+    {"offer": "mecher>mexer", "fixed": false},
+    {"caret": 20},
+    {"offer": "tres>três", "fixed": true}
+  ]},
+  {"rule": 8, "name": "text there before is only shown, and what is typed after it is fixed", "text": "vou mecher nisso", "steps": [
+    {"type": " nao "},
+    {"offer": "mecher>mexer", "fixed": false},
+    {"show": "mecher>mexer", "kind": "spelling", "shown": true},
+    {"offer": "nao>não", "fixed": true}
+  ]},
+  {"rule": 8, "name": "typing inside pasted text is the person's", "steps": [
+    {"paste": "vou mecher nisso "},
+    {"caret": 11},
+    {"type": "nao "},
+    {"offer": "nao>não", "fixed": true},
+    {"offer": "mecher>mexer", "fixed": false}
+  ]},
+  {"rule": 9, "name": "the same mistake is fixed at each place", "steps": [
+    {"type": "nao sei e nao "},
+    {"offer": "nao>não", "fixed": true},
+    {"offer": "nao>não", "fixed": true},
+    {"text": "não sei e não "},
+    {"marks": ["nao>não", "nao>não"]}
+  ]},
+  {"rule": 10, "name": "a mark follows its word when the text before it changes", "steps": [
+    {"type": "foi muito lonje. depois "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"caret": 0},
+    {"type": "ontem "},
+    {"marks": ["lonje>longe"]},
+    {"undo": "longe"},
+    {"text": "ontem foi muito lonje. depois "}
+  ]},
+  {"rule": 10, "name": "a mark goes away once the person changes the word", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 1},
+    {"type": "s "},
+    {"marks": []}
+  ]},
+  {"rule": 10, "name": "a mark goes away with its word", "steps": [
+    {"type": "foi muito lonje "},
+    {"offer": "lonje>longe", "fixed": true},
+    {"back": 6},
+    {"marks": []}
+  ]},
+  {"rule": 12, "name": "the word at the caret is left alone", "steps": [
+    {"type": "foi muito lonje"},
+    {"offer": "lonje>longe", "fixed": false},
+    {"type": " "},
+    {"offer": "lonje>longe", "fixed": true}
+  ]},
+  {"rule": 12, "name": "the word the caret went back to is left alone", "steps": [
+    {"type": "foi muito lonje "},
+    {"caret": 13},
+    {"offer": "lonje>longe", "fixed": false},
+    {"caret": 10},
+    {"offer": "lonje>longe", "fixed": false},
+    {"caret": 16},
+    {"offer": "lonje>longe", "fixed": true}
+  ]},
+  {"rule": 12, "name": "an answer about a word that grew is dropped", "steps": [
+    {"type": "foi muito nao"},
+    {"type": "vo "},
+    {"offer": "nao>não", "fixed": false}
+  ]}
+]

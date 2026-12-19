@@ -1,5 +1,5 @@
 import { Checks } from "./cache";
-import { checkWords, decline, fixWords, guard, lists } from "./local";
+import { checkWords, fixWords, guard, lists } from "./local";
 import { nativeRequest, type NativeReply } from "./native";
 import { postCheck, postForget } from "./shared/api";
 import { chosen } from "./shared/helper";
@@ -83,7 +83,6 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
 
 // Forgets a paragraph whose fix the person turned down, here and where it was checked, so the next check asks claude again.
 async function forget(paragraph: string, original: string): Promise<void> {
-  await decline(original);
   if (connectionOf(await loadSettings()) === "none") return;
   const locale = reasonLocale();
   await checks.ready();
@@ -123,6 +122,9 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
     await chrome.tabs.create({ url: "welcome.html" });
   });
 });
+
+// Drops the list an older version kept of the fixes turned down.
+void chrome.storage.local.remove("declined");
 
 // Goes on with the helper for who already used it.
 void loadSettings().then(async ({ connection, serverUrl }) => {

@@ -88,25 +88,14 @@ export function controlRects(el: HTMLTextAreaElement | HTMLInputElement, spans: 
   } else {
     mirror.style.whiteSpace = "pre-wrap";
   }
-  const text = el.value;
-  const marks: HTMLSpanElement[] = [];
-  let position = 0;
-  for (const span of [...spans].sort((a, b) => a.at - b.at)) {
-    mirror.append(text.slice(position, span.at));
-    const mark = document.createElement("span");
-    mark.textContent = text.slice(span.at, span.until);
-    mirror.append(mark);
-    marks.push(mark);
-    position = span.until;
-  }
-  mirror.append(text.slice(position) + "​");
+  const text = document.createTextNode(`${el.value}\u200b`);
+  mirror.append(text);
   scratch.append(mirror);
-  const order = [...spans].map((s, i) => ({ s, i })).sort((a, b) => a.s.at - b.s.at);
-  const result: Box[][] = spans.map(() => []);
-  order.forEach(({ i }, sorted) => {
-    const mark = marks[sorted];
-    if (!mark) return;
-    result[i] = Array.from(mark.getClientRects(), (r) => ({
+  const result = spans.map((span) => {
+    const range = document.createRange();
+    range.setStart(text, Math.min(span.at, text.length));
+    range.setEnd(text, Math.min(span.until, text.length));
+    return Array.from(range.getClientRects(), (r) => ({
       left: r.left - el.scrollLeft,
       top: r.top - el.scrollTop,
       right: r.right - el.scrollLeft,

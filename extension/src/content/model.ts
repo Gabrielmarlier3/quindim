@@ -31,4 +31,5 @@ export interface Actions {
   retry(): void;
   undoFix(mark: Located): Promise<void>;
   keepFix(mark: Located): void;
+  ignoreFix(mark: Located): Promise<void>;
 }

@@ -13,7 +13,7 @@ describe("planApply and planUndo", () => {
     ["Ja mandei email", [issue(0, 2, "Ja", "Já")]],
     ["ninguem sabe oque aconteceu, ja", [issue(0, 7, "ninguem", "ninguém"), issue(13, 17, "oque", "o que"), issue(29, 31, "ja", "já")]],
   ]);
-  const located = locate(splitLines(text), results, new Set());
+  const located = locate(splitLines(text), results);
 
   it("applies every issue from the end so the offsets stay right", () => {
     const { edits } = planApply(located);
@@ -29,7 +29,7 @@ describe("planApply and planUndo", () => {
   });
 
   it("skips an issue that overlaps one before it", () => {
-    const overlapping = locate(splitLines("os menino feliz"), new Map([["os menino feliz", [issue(0, 9, "os menino", "os meninos"), issue(3, 9, "menino", "garoto")]]]), new Set());
+    const overlapping = locate(splitLines("os menino feliz"), new Map([["os menino feliz", [issue(0, 9, "os menino", "os meninos"), issue(3, 9, "menino", "garoto")]]]));
     const { edits, applied } = planApply(overlapping);
     expect(applied).toHaveLength(1);
     expect(applyEdits("os menino feliz", edits)).toBe("os meninos feliz");
@@ -37,7 +37,7 @@ describe("planApply and planUndo", () => {
 });
 
 describe("caretAfter", () => {
-  const edits = planApply(locate(splitLines("voce vem amanha cedo"), new Map([["voce vem amanha cedo", [issue(0, 4, "voce", "você"), issue(9, 15, "amanha", "amanhã")]]]), new Set())).edits;
+  const edits = planApply(locate(splitLines("voce vem amanha cedo"), new Map([["voce vem amanha cedo", [issue(0, 4, "voce", "você"), issue(9, 15, "amanha", "amanhã")]]]))).edits;
 
   it("moves the caret by the edits before it and leaves it before the ones after it", () => {
     expect(caretAfter(20, edits)).toBe(20);

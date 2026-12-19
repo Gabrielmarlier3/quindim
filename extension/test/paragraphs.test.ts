@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, around, ignoreKey, locate, narrow, openUnit, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, locate, narrow, openUnit, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -49,14 +49,13 @@ describe("pickLines", () => {
 });
 
 describe("locate", () => {
-  it("places the issues of each line in the whole text and drops ignored or stale ones", () => {
+  it("places the issues of each line in the whole text and drops stale ones", () => {
     const text = "Tudo certo\nEu vou amanha com os menino.";
     const results = new Map([
       ["Eu vou amanha com os menino.", [issue(7, 13, "amanha", "amanhã"), issue(18, 27, "os menino", "os meninos"), issue(0, 2, "XX", "Eu")]],
     ]);
-    const ignored = new Set([ignoreKey("Eu vou amanha com os menino.", { start: 18, original: "os menino" })]);
-    const located = locate(splitLines(text), results, ignored);
-    expect(located.map((l) => [l.at, l.until, l.original])).toEqual([[18, 24, "amanha"]]);
+    const located = locate(splitLines(text), results);
+    expect(located.map((l) => [l.at, l.until, l.original])).toEqual([[18, 24, "amanha"], [29, 38, "os menino"]]);
     expect(text.slice(located[0]!.at, located[0]!.until)).toBe("amanha");
   });
 });
@@ -72,7 +71,7 @@ describe("the dictionary", () => {
   it("hides the spelling issues of its words in any case", () => {
     const line = "O Tadashi fez o deploy, mais tarde.";
     const results = new Map([[line, [issue(2, 9, "Tadashi", "Tadeu"), issue(16, 23, "deploy,", "depósito,"), { ...issue(24, 28, "mais", "mas"), kind: "grammar" as const }]]]);
-    const located = locate(splitLines(line), results, new Set(), new Set(["tadashi", "deploy", "mais"]));
+    const located = locate(splitLines(line), results, new Set(["tadashi", "deploy", "mais"]));
     expect(located.map((l) => l.original)).toEqual(["mais"]);
   });
 });
@@ -158,7 +157,7 @@ describe("splitSentences", () => {
   it("places the issues of each sentence in the whole text", () => {
     const text = "Tudo certo por aqui. Eu vou amanha com os menino.";
     const results = new Map([["Eu vou amanha com os menino.", [issue(7, 13, "amanha", "amanhã")]]]);
-    const [located] = locate(splitSentences(text), results, new Set());
+    const [located] = locate(splitSentences(text), results);
     expect(text.slice(located!.at, located!.until)).toBe("amanha");
   });
 });

@@ -5,7 +5,7 @@ const space = /\s/;
 const maxUnitsPerRequest = 2;
 const maxCharsPerRequest = 1500;
 const shortestSentence = 3;
-const sentencesKept = 2000;
+const sentencesKept = 10_000;
 const titles = new Set(["sr", "sra", "srta", "dr", "dra", "prof", "profa", "av", "ex", "obs", "pág", "p", "nº", "mr", "mrs", "ms", "st"]);
 const ending = /[.!?…]+["'”’)\]»]*$/u;
 const segmenter = new Intl.Segmenter(undefined, { granularity: "sentence" });
@@ -74,7 +74,7 @@ export function worthChecking(text: string): boolean {
   return text.trim().length >= 3 && text.length <= maxLineChars && /\p{L}{2}/u.test(text);
 }
 
-export function ignoreKey(line: string, issue: Pick<Issue, "start" | "original">): string {
+export function keyOf(line: string, issue: Pick<Issue, "start" | "original">): string {
   return `${line}\u0000${issue.start}\u0000${issue.original}`;
 }
 
@@ -114,17 +114,15 @@ export function dictionaryKey(word: string): string {
   return word.toLocaleLowerCase();
 }
 
-// Places the issues known for each line at their offsets in the whole text, leaving out the ignored ones and the dictionary's words.
-export function locate(lines: Line[], results: Map<string, Issue[]>, ignored: Set<string>, dictionary: Set<string> = new Set()): Located[] {
+// Places the issues known for each line at their offsets in the whole text, leaving out the words the person always ignores.
+export function locate(lines: Line[], results: Map<string, Issue[]>, dictionary: Set<string> = new Set()): Located[] {
   const located: Located[] = [];
   for (const line of lines) {
     for (const issue of results.get(line.text) ?? []) {
-      const key = ignoreKey(line.text, issue);
-      if (ignored.has(key)) continue;
       const word = wordOf(issue);
       if (word !== null && dictionary.has(dictionaryKey(word))) continue;
       if (line.text.slice(issue.start, issue.end) !== issue.original) continue;
-      located.push({ ...issue, line: line.text, at: line.start + issue.start, until: line.start + issue.end, key });
+      located.push({ ...issue, line: line.text, at: line.start + issue.start, until: line.start + issue.end, key: keyOf(line.text, issue) });
     }
   }
   return located;

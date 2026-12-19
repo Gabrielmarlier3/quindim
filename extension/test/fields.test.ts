@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveField } from "../src/content/fields";
+import { resolveField, watchTouched } from "../src/content/fields";
 
 function make(html: string): HTMLElement {
   document.body.innerHTML = html;
@@ -33,6 +33,27 @@ describe("resolveField", () => {
     ]) {
       expect(resolveField(make(html)), html).toBeNull();
     }
+  });
+
+  it("never reads a password the site shows or names", () => {
+    const shown = make(`<input id="target" type="password">`) as HTMLInputElement;
+    shown.type = "text";
+    expect(resolveField(shown)).toBeNull();
+    for (const html of [`<input id="target" name="user_password">`, `<input id="target" placeholder="Sua senha">`, `<input id="target" aria-label="Confirm password">`]) {
+      expect(resolveField(make(html)), html).toBeNull();
+    }
+    for (const html of [`<textarea id="target" placeholder="Escreva sua resenha"></textarea>`, `<input id="target" name="resenha">`, `<input id="target" aria-label="O que você quer desenhar?">`]) {
+      expect(resolveField(make(html)), html).not.toBeNull();
+    }
+  });
+
+  it("never reads a password shown inside a shadow tree the person touched", () => {
+    const root = make(`<div id="target"></div>`).attachShadow({ mode: "open" });
+    root.innerHTML = `<input type="password">`;
+    const field = root.querySelector("input")!;
+    watchTouched([root]);
+    field.type = "text";
+    expect(resolveField(field)).toBeNull();
   });
 
   it("leaves code editors and opted-out areas alone", () => {

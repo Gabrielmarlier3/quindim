@@ -4,6 +4,7 @@ const blocks = new Set([
   "TBODY", "TD", "TFOOT", "TH", "THEAD", "TR", "UL",
 ]);
 const skipped = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
+const placeholder = "[data-slate-placeholder]";
 
 interface Segment {
   node: Text;
@@ -14,14 +15,21 @@ interface Segment {
 export class EditableModel {
   text = "";
   private segments: Segment[] = [];
+  private broken = true;
 
   constructor(readonly root: HTMLElement) {
     this.walk(root);
     this.text = this.text.replace(/ /g, " ");
   }
 
+  private add(text: string): void {
+    if (text === "") return;
+    this.text += text;
+    this.broken = text.endsWith("\n");
+  }
+
   private breakLine(): void {
-    if (this.text !== "" && !this.text.endsWith("\n")) this.text += "\n";
+    if (!this.broken) this.add("\n");
   }
 
   private walk(parent: Node): void {
@@ -30,16 +38,16 @@ export class EditableModel {
         const data = (child as Text).data;
         if (data.trim() === "" && data.includes("\n")) continue;
         this.segments.push({ node: child as Text, start: this.text.length });
-        this.text += data;
+        this.add(data);
         continue;
       }
-      if (!(child instanceof Element) || skipped.has(child.tagName)) continue;
+      if (!(child instanceof Element) || skipped.has(child.tagName) || child.matches(placeholder)) continue;
       if (child.tagName === "BR") {
-        this.text += "\n";
+        this.add("\n");
         continue;
       }
       if (child.getAttribute("contenteditable") === "false") {
-        this.text += child.textContent ?? "";
+        this.add(child.textContent ?? "");
         continue;
       }
       const block = blocks.has(child.tagName);

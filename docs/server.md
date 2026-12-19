@@ -23,12 +23,12 @@ Authorization: Bearer <access key>
 | `ACCESS_KEY_FILE` | File with the bearer key, at least 32 characters |
 | `AI_BACKEND` | `claude` (the default) or `codex` |
 | `CLAUDE_BINARY` | Path of the `claude` binary |
-| `CLAUDE_MODEL` | `haiku` or `sonnet`. In the live test of [development.md](development.md), `sonnet` caught 40 of 40 known errors in every run and `haiku` 36 to 38, in about the same time; `haiku` spends less of the subscription |
+| `CLAUDE_MODEL` | `haiku` or `sonnet`. In the live test of [development.md](development.md), `sonnet` caught 38 or 39 of 40 known errors and `haiku` 35 to 38, in about the same time; `haiku` spends less of the subscription |
 | `CLAUDE_TOKEN_FILE` | File with the token printed by `claude setup-token` |
 | `CLAUDE_HOME` | Writable directory used as home, config directory and working directory of `claude` |
 | `CHECKS_PER_HOUR` | Checks accepted per hour |
 | `CODEX_BINARY` | Path of the `codex` binary, with `AI_BACKEND=codex` |
-| `CODEX_MODEL` | Codex model, `gpt-6-luna` by default: it caught 39 of 40 known errors, and Free and Go plans have only it |
+| `CODEX_MODEL` | Codex model, `gpt-6-luna` by default: it caught 38 or 39 of 40 known errors, and Free and Go plans have only it |
 | `CODEX_HOME` | Writable directory where codex keeps its sign-in (`auth.json`) and refreshes it; sign in there once with `CODEX_HOME=<dir> codex login --device-auth` |
 | `WARM_PROCESSES` | `claude` processes kept started and waiting, from 0 to 4. Codex keeps one app-server for every check instead |
 | `DATA_DIR` | Optional writable directory for the memory database, `memory.db`. Without it the server remembers nothing |

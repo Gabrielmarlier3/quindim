@@ -64,9 +64,9 @@ Instale uma destas, abra um terminal e entre com a sua conta. Pode ter mais de u
 
 | IA | Assinatura | Ferramenta | Login |
 |---|---|---|---|
-| Claude | Pro ou Max | [Claude Code](https://code.claude.com/docs/pt/setup) | `claude`, depois `/login` |
-| ChatGPT | Qualquer uma, até a gratuita | [Codex CLI](https://github.com/openai/codex): `npm i -g @openai/codex` | `codex login` |
-| Google (experimental) | Um plano Google AI | [Antigravity CLI](https://antigravity.google/docs/install/) | `agy` |
+| Claude | Pro, Max ou Ultra | [Claude Code](https://code.claude.com/docs/pt/setup) | `claude`, depois `/login` |
+| ChatGPT | Qualquer uma; na gratuita e na Go, conforme a OpenAI for liberando | [Codex CLI](https://github.com/openai/codex): `npm i -g @openai/codex` | `codex login` |
+| Google (experimental) | Qualquer conta Google, até a gratuita | [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) | `agy` |
 
 ### 2. O ajudante
 
@@ -122,7 +122,7 @@ O app também pode ser o corretor ortográfico do celular e corrigir um trecho s
 
 **Ele guarda o meu texto?** Não. Com uma IA, para responder frases repetidas mais rápido, ele guarda uma impressão digital de cada uma e as correções encontradas, nunca a frase.
 
-**Qual IA é melhor?** No nosso teste de 40 erros conhecidos, o Claude Sonnet e o Antigravity do Google acharam os 40, o ChatGPT (Codex) 39 e o Claude Haiku de 36 a 38. O Codex leva uns 4 s por conferência, o Antigravity uns 8 s. O GitHub Copilot vem a seguir; a Perplexity não tem como usar a assinatura fora dos apps dela.
+**Qual IA é melhor?** No nosso teste de 40 erros conhecidos, repetido várias vezes, o Antigravity do Google achou os 40, o Claude Sonnet e o ChatGPT (Codex) 38 ou 39 e o Claude Haiku de 35 a 38. O Codex leva uns 4 s por conferência, o Antigravity uns 8 s. O GitHub Copilot vem a seguir; a Perplexity não tem como usar a assinatura fora dos apps dela.
 
 **É da Anthropic, da OpenAI ou do Google?** Não, é um projeto independente.
 

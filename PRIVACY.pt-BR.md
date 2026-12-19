@@ -12,7 +12,7 @@
 
 O Quindim também corrige gramática e pontuação com uma IA que você já assina. Isso fica desligado até você conectar uma no botão do Quindim, onde um aviso diz o que muda. A partir daí:
 
-- As frases que você digita em campos de texto vão para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta da própria empresa no seu computador, ou para o servidor cujo endereço você digitou. Valem os termos que você tem com essa empresa ou com quem cuida desse servidor.
+- As frases que você digita em campos de texto vão para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta da própria empresa no seu computador, ou para o servidor cujo endereço você digitou. Valem os termos que você tem com essa empresa ou com quem cuida desse servidor. Com o Antigravity, o Google pode usar e revisar o que for enviado, a não ser que você desligue *Enable Telemetry* no `agy`, em `/config`.
 - Um ajudante no seu computador, ou o seu servidor, guarda as correções encontradas com uma impressão digital de cada frase, nunca a frase. Uma frase sem uso por 90 dias é esquecida.
 - *Usar sem IA*, no mesmo botão, interrompe na hora.
 
@@ -22,7 +22,7 @@ Campos de senha, e-mail, número, telefone, endereço de site, cartão e código
 
 ## O que fica guardado no seu computador
 
-Os seus ajustes, as palavras que você mandou ignorar, as palavras cuja correção você recusou, os sites em que desligou o Quindim e, se conectou um servidor, o endereço e a chave de acesso dele. Ficam no espaço da extensão no navegador e somem quando você a remove.
+Os seus ajustes, as palavras que você mandou ignorar sempre, os sites em que desligou o Quindim e, se conectou um servidor, o endereço e a chave de acesso dele. Ficam no espaço da extensão no navegador e somem quando você a remove.
 
 ## O que o Quindim não faz
 

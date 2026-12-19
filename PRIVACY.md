@@ -12,7 +12,7 @@ This is how Quindim comes. It reads the text of the field you are typing in to f
 
 Quindim can also check grammar and punctuation with an AI that you already pay for. It is off until you connect one in the Quindim button, where a notice says what changes. From then on:
 
-- The sentences you type in text fields go to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through that company's own tool on your computer, or to the server whose address you typed. They are handled under the terms you have with that company or with who runs that server.
+- The sentences you type in text fields go to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through that company's own tool on your computer, or to the server whose address you typed. They are handled under the terms you have with that company or with who runs that server. With Antigravity, Google may use and review what is sent unless you turn off *Enable Telemetry* in `agy`, under `/config`.
 - A helper on your computer, or your server, keeps the fixes it found under a fingerprint of each sentence, never the sentence. A sentence unused for 90 days is forgotten.
 - *Use without AI*, in the same button, stops it at once.
 
@@ -22,7 +22,7 @@ Password, e-mail, number, phone, address, card and one-time-code fields, read-on
 
 ## What is kept on your computer
 
-Your settings, the words you chose to ignore, the words whose fix you turned down, the sites where you turned Quindim off and, if you connected a server, its address and access key. They stay in the browser's storage for the extension and go away when you remove it.
+Your settings, the words you chose to always ignore, the sites where you turned Quindim off and, if you connected a server, its address and access key. They stay in the browser's storage for the extension and go away when you remove it.
 
 ## What Quindim does not do
 

@@ -64,9 +64,9 @@ Install one of these, open a terminal and sign in with your account. You can hav
 
 | AI | Plan | Tool | Sign in |
 |---|---|---|---|
-| Claude | Pro or Max | [Claude Code](https://code.claude.com/docs/en/setup) | `claude`, then `/login` |
-| ChatGPT | Any, Free included | [Codex CLI](https://github.com/openai/codex): `npm i -g @openai/codex` | `codex login` |
-| Google (experimental) | A Google AI plan | [Antigravity CLI](https://antigravity.google/docs/install/) | `agy` |
+| Claude | Pro, Max or Ultra | [Claude Code](https://code.claude.com/docs/en/setup) | `claude`, then `/login` |
+| ChatGPT | Any; on Free and Go, as OpenAI rolls it out | [Codex CLI](https://github.com/openai/codex): `npm i -g @openai/codex` | `codex login` |
+| Google (experimental) | Any Google account, Free included | [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) | `agy` |
 
 ### 2. The helper
 
@@ -122,7 +122,7 @@ The app can also be the phone's spell checker and fix a selected passage from th
 
 **Does it keep my text?** No. With an AI, to answer repeated sentences faster it keeps a fingerprint of each one and the fixes found, never the sentence itself.
 
-**Which AI is best?** In our test of 40 known mistakes, Claude Sonnet and Google's Antigravity caught all 40, ChatGPT (Codex) 39 and Claude Haiku 36 to 38. Codex takes about 4 s per check, Antigravity about 8 s. GitHub Copilot is next; Perplexity has no way to use its subscription outside its own apps.
+**Which AI is best?** In our test of 40 known mistakes, run several times, Google's Antigravity caught all 40, Claude Sonnet and ChatGPT (Codex) 38 or 39 and Claude Haiku 35 to 38. Codex takes about 4 s per check, Antigravity about 8 s. GitHub Copilot is next; Perplexity has no way to use its subscription outside its own apps.
 
 **Is it made by Anthropic, OpenAI or Google?** No, it's an independent project.
 

@@ -2,7 +2,7 @@
 
 macOS is not supported yet.
 
-1. **The tool of your AI**, signed in with your account: Claude Code (Pro or Max, https://code.claude.com/docs/en/setup, `claude` then `/login`), Codex for ChatGPT (`npm i -g @openai/codex`, then `codex login`) or the Antigravity CLI for Google (https://antigravity.google/docs/install/, then `agy`).
+1. **The tool of your AI**, signed in with your account: Claude Code 2.1.293 or later (Pro, Max or Ultra, https://code.claude.com/docs/en/setup, `claude` then `/login`), Codex for ChatGPT (`npm i -g @openai/codex`, then `codex login`) or the Antigravity CLI for Google (https://antigravity.google/docs/getting-started/?tab=cli, then `agy`).
 2. **The helper**, from the [latest release](https://github.com/Gabrielmarlier3/quindim/releases/latest):
    - **Windows:** download [`quindim-windows-amd64.exe`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Quindim`, and waits for Enter before closing. The binary is not signed yet:
      - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;

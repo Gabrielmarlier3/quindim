@@ -20,9 +20,9 @@ The helper of a computer runs every tool it found at install, and the extension 
 
 | AI | Tool and how it runs | Held to the plan by | Model | Live test (40 errors) |
 |---|---|---|---|---|
-| Claude | `claude -p`, one process per check, kept waiting | the stream's `apiKeySource` and model, and no usage beyond the plan | Haiku on a computer, Haiku or Sonnet on a server | Sonnet 40, Haiku 36 to 38 |
-| ChatGPT | `codex app-server`, one process for every check, each check an ephemeral thread | `account/read` must say `chatgpt`, the thread's provider and model, no instructions of the person loaded, a used-up plan window stops before purchased credits | `gpt-6-luna`, medium effort | 39, about 4 s a check |
-| Google (experimental) | `agy -p`, one process per check in a home of its own that is removed afterwards | Quindim's own settings with every tool denied and nothing that bills a Cloud project or credits; agy says nothing about how a run was paid | the account's default | 40, about 8 s a check |
+| Claude | `claude -p`, one process per check, kept waiting | the stream's `apiKeySource` and model, and no usage beyond the plan | Haiku on a computer, Haiku or Sonnet on a server | Sonnet 38 or 39, Haiku 35 to 38 |
+| ChatGPT | `codex app-server`, one process for every check, each check an ephemeral thread | `account/read` must say `chatgpt`, the thread's provider and model, no instructions of the person loaded, a plan window used up, or a plan that no longer covers a check, stops before purchased credits | `gpt-6-luna`, medium effort | 38 or 39, about 4 s a check |
+| Google (experimental) | `agy -p`, one process per check in a home of its own that is removed afterwards | Quindim's own settings, with the mode that asks first, every tool denied and nothing that bills a Cloud project or credits; agy says nothing about how a run was paid | the account's default | 40, about 8 s a check |
 
 Antigravity has no flag for a system prompt, so the instructions go before the text, and its terms forbid using it as another program's inference backend: it is marked experimental for that reason. GitHub Copilot is planned. Perplexity has no way to use a Pro or Max plan outside its own apps, only a separately paid API, so it is not offered.
 
@@ -35,11 +35,25 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
   - the arrows pick a row, `Enter` applies it, `Delete` ignores it and `Ctrl+Enter` applies all;
   - *Always ignore* puts a word in your dictionary, so it is not underlined on any site.
 - **Fixing spelling on its own:** *Fix spelling on its own*, in the extension button, on for who installs it from 0.6.0 on. Spelling fixes (accents and misspelled words) then go into the text as soon as they come back, and grammar and punctuation stay underlined for you to decide.
-  - A fixed word gets a dashed green underline. Hovering it, or putting the caret on it, opens a card with the old word: *Undo* puts it back and is taken as a turned-down fix, so the word is not fixed on its own again on this computer and the server forgets the sentence; *Keep* removes the mark.
+  - A fixed word gets a dashed green underline. Hovering it, or putting the caret on it, opens a card with the old word: *Undo* puts it back, *Keep* removes the mark and *Always ignore* also puts the old word in your dictionary.
+  - What you decide holds, as [below](#what-you-decide): a word is fixed on its own once at most, and one you took back is left alone.
   - A word with only one possible fix, such as "nao" or "dont", or an obvious typo, such as "porblema", does not wait for the AI: as soon as you finish it with a space, a line break or `, ; ? !`, the extension looks it up in the word lists it carries and swaps it at once. This needs no helper, no server and no network, and sends nothing. With an AI, the sentence is still checked by it afterwards. A last word sent with nothing after it is not looked up.
-  - A fix from the AI waits for a short pause in your typing, never touches the word at the caret or text the field already had when you first clicked in it, and keeps the caret where it was. The field's own `Ctrl+Z` undoes a fix too, and that fix is not made again in the field.
+  - A fix from the AI waits for a short pause in your typing. No fix ever touches the word at the caret, text you pasted or text the field already had, and the caret stays where it was. The field's own `Ctrl+Z` undoes a fix too.
 - **The extension button:** turns checking on or off, everywhere or on the current site, and connects an AI, through the helper of this computer or a server of your own. Each starts working only when it is ready: the helper once it answers, the server once its address and key are saved. *Use without AI* goes back.
 - **Advanced settings:** the shortcut, the pause before the sentence being typed is sent, the words of the dictionary and the sites turned off.
+
+## What you decide
+
+The extension and the Android app keep, for each field, what was fixed and what you said about it. Both follow the same rules, played by the tests of each from [`behavior.json`](../testdata/behavior.json):
+
+- **A word is changed on its own once at most.** If the AI would rather have another word there, it is only underlined.
+- **A word you took back is left alone in that text,** with no fix and no underline, wherever you write it there. *Undo*, `Ctrl+Z`, the editor's own undo and erasing the fix to type the word again all count.
+- **A word you kept, or picked yourself, is settled:** nothing changes it afterwards.
+- ***Ignore* lasts as long as the text,** however the sentence goes on or the AI rewords it.
+- **What you did not type is only underlined:** what you paste, and what the field already had.
+- **"That text" ends when the field is emptied at once,** as when a message is sent. Erasing it letter by letter, or leaving the field and coming back, changes nothing. None of this is written to disk.
+- ***Always ignore* is for good,** on that device. The word joins your dictionary, in the advanced settings of the extension or the app's screen, where it can be taken out.
+- The same mistake elsewhere in the text is still fixed, unless you took it back.
 
 ## What it reads and sends
 
@@ -73,8 +87,6 @@ The extension and the Android app fix spelling with word lists they carry. With 
   - a capitalized word in the middle of a sentence, a word in capitals, tags, addresses and code are never touched, and the first word of a sentence only gets its accents;
   - a word is only fixed in the language of the words around it, the one that has the most of them. Text in Spanish is told apart and left alone, and so is text in other languages.
 - **Words in doubt:** a word in no list gets a red underline and up to three options, the likeliest first. Names, abbreviations, laughs and codes are left out, and nothing is underlined where too many words are unknown. They are never applied on their own nor by *Apply all*, and only show without an AI.
-- **Text you did not type:** what you paste, and what the field already had when you clicked in it, is only underlined.
-- **What you turn down:** a word whose fix you ignore or undo is kept on that device, the last 5,000 of them in the browser, and is left alone there from then on. Another device does not know about it.
 - **Words only you write:** nothing that goes in on its own, the AI's fixes included, ever writes a word of [`never.txt`](../lists/data/never.txt), a list of swear words and others that would embarrass you. Such a suggestion of an AI is only underlined, and *Apply all* leaves it out. The extension and the app check it themselves, whatever the server.
 - **What it misses:** what depends on the meaning, such as "esta" for "está", "e" for "é" or "its" for "it's", and a slip onto a neighbor key, which it only underlines.
 
@@ -89,7 +101,7 @@ How the lists are made, their sources and licenses are in [`lists/data/NOTICE.md
 - **Billing guards for the other AIs:** the table in [Which AI answers](#which-ai-answers) lists what each one checks. Codex drops `OPENAI_API_KEY`, `CODEX_API_KEY`, `CODEX_ACCESS_TOKEN` and `OPENAI_BASE_URL`, and allows only a ChatGPT sign-in; agy drops `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `AGY_ADC_AUTH`, `GOOGLE_GEMINI_BASE_URL`, `GOOGLE_APPLICATION_CREDENTIALS` and `GOOGLE_CLOUD_*`.
 - **Usage:** checks count against the same usage limits as your own Claude Code sessions. The helper on your computer uses Haiku, the lightest model, and caps checks at 300 per hour.
 - **Terms:**
-  - Anthropic's terms let a person sign in to the unmodified Claude Code with their own subscription, and say that `claude -p` usage draws from the subscription limits;
+  - Anthropic's terms let a person sign in to the unmodified Claude Code with their own subscription, and say that `claude -p` usage [draws from the subscription limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan);
   - they also forbid third parties from routing requests through Free, Pro or Max credentials on behalf of their users;
   - Quindim never touches your credentials: it only runs the Claude Code you installed, signed in with your account, for you. Whether that fits ordinary individual use is your call;
   - read https://code.claude.com/docs/en/legal-and-compliance before you rely on it.

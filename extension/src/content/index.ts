@@ -16,6 +16,7 @@ const sentencePause = 250;
 const focusPause = 300;
 const busyRetry = 500;
 const resultsKept = 300;
+const listsKept = 20_000;
 const maxInflight = 3;
 const cleanFor = 1500;
 const watchEvery = 250;
@@ -510,6 +511,12 @@ function activate(field: Field): void {
   resizes.observe(field);
   schedule(active, focusPause);
   scheduleFix(active, fixPause);
+  warm();
+}
+
+// Has the word lists read before the first word is finished, for the browser drops them after a while unused.
+function warm(): void {
+  if (autoFixOn) void send({ type: "warm" });
 }
 
 document.addEventListener(
@@ -546,6 +553,7 @@ document.addEventListener(
     const state = active;
     if (!state) return;
     state.model = null;
+    if (Date.now() - state.lastInput > listsKept) warm();
     state.lastInput = Date.now();
     if ((event as InputEvent).inputType === "historyUndo") declineUndone(state, textOf(state).text);
     schedule(state, sentencePause);

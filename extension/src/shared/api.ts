@@ -29,23 +29,6 @@ export async function postForget(serverUrl: string, accessKey: string, paragraph
   }).catch(() => undefined);
 }
 
-// Asks the server for the sure fixes of single words; a server without that route answers as a failed check.
-export async function postWords(serverUrl: string, accessKey: string, paragraphs: string[], locale: string): Promise<CheckResponse> {
-  try {
-    const response = await fetch(new URL("/v1/words", serverUrl), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessKey}` },
-      body: JSON.stringify({ paragraphs, locale }),
-      signal: AbortSignal.timeout(timeoutMs),
-      credentials: "omit",
-      cache: "no-store",
-    });
-    return interpret(response.status, await response.json().catch(() => null));
-  } catch {
-    return { ok: false, error: "offline" };
-  }
-}
-
 // Sends the paragraphs to the server, telling an abandoned request apart from an unreachable server.
 export async function postCheck(serverUrl: string, accessKey: string, paragraphs: string[], locale: string, signal: AbortSignal): Promise<CheckResponse> {
   let response: Response;

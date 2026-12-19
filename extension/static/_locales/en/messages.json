@@ -23,6 +23,12 @@
   "action_ignore": {
     "message": "Ignore"
   },
+  "reason_word": {
+    "message": "Correct spelling of the word."
+  },
+  "reason_typo": {
+    "message": "Likely a typing slip."
+  },
   "fixed_title": {
     "message": "Fixed automatically"
   },

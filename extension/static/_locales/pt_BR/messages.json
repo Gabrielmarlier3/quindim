@@ -23,6 +23,12 @@
   "action_ignore": {
     "message": "Ignorar"
   },
+  "reason_word": {
+    "message": "Grafia correta da palavra."
+  },
+  "reason_typo": {
+    "message": "Provável erro de digitação."
+  },
   "fixed_title": {
     "message": "Corrigido automaticamente"
   },

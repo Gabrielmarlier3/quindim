@@ -1,6 +1,7 @@
 import { Checks } from "./cache";
+import { decline, fixWords, guard, lists } from "./local";
 import { nativeRequest, type NativeReply } from "./native";
-import { postCheck, postForget, postWords } from "./shared/api";
+import { postCheck, postForget } from "./shared/api";
 import { chosen } from "./shared/helper";
 import { connectionOf, loadSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
@@ -76,22 +77,12 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
       controllers.delete(requestId);
     }
   }
-  return report({ ok: true, paragraphs: paragraphs.map((p) => checks.get(key(p)) ?? []) });
-}
-
-// The sure fixes of the words of a piece of text, never kept and never shown as the status of the checks.
-async function words(paragraph: string): Promise<CheckResponse> {
-  const locale = reasonLocale();
-  const settings = await loadSettings();
-  if (connectionOf(settings) === "server") {
-    if (!settings.serverUrl || !settings.accessKey) return { ok: false, error: "not_configured" };
-    return postWords(settings.serverUrl, settings.accessKey, [paragraph], locale);
-  }
-  return fromNative(await nativeRequest({ type: "words", paragraphs: [paragraph], locale, backend: settings.backend || undefined }));
+  return report({ ok: true, paragraphs: await guard(paragraphs.map((p) => checks.get(key(p)) ?? [])) });
 }
 
 // Forgets a paragraph whose fix the person turned down, here and where it was checked, so the next check asks claude again.
 async function forget(paragraph: string, original: string): Promise<void> {
+  await decline(original);
   const locale = reasonLocale();
   await checks.ready();
   checks.delete(`${await cacheScope()}${locale}\u0000${paragraph}`);
@@ -133,8 +124,11 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
     return true;
   }
   if (message.type === "words") {
-    void words(message.paragraph).then(sendResponse, () => sendResponse({ ok: false, error: "check_failed" }));
+    void fixWords(message.paragraph, reasonLocale()).then((issues) => sendResponse({ ok: true, paragraphs: [issues] }), () => sendResponse({ ok: false, error: "check_failed" }));
     return true;
+  }
+  if (message.type === "warm") {
+    void lists().catch(() => undefined);
   }
   if (message.type === "abort") {
     controllers.get(message.requestId)?.abort();

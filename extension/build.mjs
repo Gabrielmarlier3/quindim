@@ -31,4 +31,5 @@ writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 for (const file of ["popup.html", "options.html", "ui.css", "icons", "_locales"]) {
   cpSync(`static/${file}`, `dist/${file}`, { recursive: true });
 }
+cpSync("../lists/data", "dist/lists", { recursive: true });
 console.log(granted.length ? `built dist/ with access to ${granted.join(", ")}` : "built dist/");

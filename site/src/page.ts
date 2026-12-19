@@ -1,5 +1,6 @@
 import { controlCard, doubtCard } from "./cards";
 import { examples } from "./examples";
+import { startTheme } from "./theme";
 import { TryBox, type State } from "./try";
 import { startPhrases } from "./type";
 
@@ -52,6 +53,7 @@ function tell(box: HTMLElement, line: HTMLElement, state: State): void {
   if (state === "installed") line.prepend(Object.assign(new Image(22, 22), { src: "/favicon.svg", alt: "" }));
 }
 
+for (const button of all("[data-action=theme]")) startTheme(button);
 for (const button of all("[data-action=send-link]")) button.addEventListener("click", () => void sendLink());
 for (const link of all("[data-action=install]")) link.addEventListener("click", showSteps);
 if (isApplePhone()) for (const link of all<HTMLAnchorElement>("[data-action=install-android]")) withdrawAndroid(link);

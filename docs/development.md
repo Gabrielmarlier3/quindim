@@ -29,6 +29,7 @@ cd android
 - **The site:** `site/` is the page that presents Quindim, in Portuguese, at `quindim.marliere.dev`. `npm run site` in `extension/` writes it to `site/dist`.
   - `site/pages/index.html` is the page and `site/parts` what every page shares. The privacy policy, the steps to connect an AI and the licenses are made from `PRIVACY.pt-BR.md`, `README.pt-BR.md` and `credits.ts` by `site/build.mjs`, so they are changed there.
   - `site/src/type.ts` writes the phrases marked with `data-say` as they come into sight. Without JavaScript, or for who asks for less motion, they are already fixed.
+  - The site is light until the person picks dark with its button, whatever the device uses; the choice stays in that browser.
   - Its box runs the extension itself: `site/src/browser.ts` stands in for the browser, with the settings in the memory of the tab, and `site/src/demo.ts` answers as the service worker does without an AI. It steps aside when the person has the extension.
   - Nothing of the extension is copied or changed for it. `site/build.mjs` only renames the overlay element and hides the two buttons that mean nothing there, and fails if it no longer finds them.
   - A word shown wrong has the right one as its text and the wrong one in `data-wrong`; a word in doubt has its options in `data-doubt`. `test/site.test.ts` runs every sentence through the lists, so the page cannot show a fix the extension does not make.

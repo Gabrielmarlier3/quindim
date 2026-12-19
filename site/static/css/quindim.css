@@ -14,14 +14,14 @@ html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-theme=dark]{
   color-scheme:dark;
   --bg:#111214;--surface:#1a1c1f;--text:#eceef1;--text2:#a3a9b2;--line:#30343a;--soft:#25282d;
   --blue:#1f6fcc;--blue-h:#2b7ad6;--link:#8cc4ff;--ok:#6fd69a;--ok-bg:#173326;
   --err:#ff6b6b;--old:#ff8f86;--gram:#f2b240;--pont:#3cc4b4;
   --shadow:0 1px 2px rgba(0,0,0,.5),0 16px 40px rgba(0,0,0,.45);
 }
-.q-kicker{color:var(--link)!important}}
+[data-theme=dark] .q-kicker{color:var(--link)!important}
 .q-page *,.q-page *::before,.q-page *::after{box-sizing:border-box}
 .q-page h1,.q-page h2,.q-page h3,.q-page p,.q-page ul,.q-page ol,.q-page figure{margin:0}
 .q-page a{color:var(--link);text-underline-offset:3px}
@@ -267,37 +267,31 @@ html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   .q-page span.so-cel{display:inline}
 }
 
-.fix,.fixt{display:inline-grid;--uh:2px;--dash:4px;--gap:7px}
-.q-h1 .fix,.q-h2 .fix,.q-quote .fix,.q-h1 .fixt,.q-h2 .fixt,.q-quote .fixt{--uh:inherit;--dash:inherit;--gap:inherit}
-.fix>span,.fix::after,.fixt>*{grid-area:1/1;justify-self:start}
-.fix>span,.fixt>.ok{position:relative;border-radius:4px 4px 0 0}
+.fix{display:inline-grid;--uh:2px;--dash:4px;--gap:7px}
+.q-h1 .fix,.q-h2 .fix,.q-quote .fix{--uh:inherit;--dash:inherit;--gap:inherit}
+.fix>span,.fix::after{grid-area:1/1;justify-self:start}
+.fix>span{position:relative;border-radius:4px 4px 0 0}
 .fix::after{content:attr(data-wrong);content:attr(data-wrong)/"";opacity:0;pointer-events:none}
-.fix>span::before,.fixt>.ok::before,.q-legend-mark.dash{content:"";background:linear-gradient(90deg,transparent calc((var(--gap,7px) - var(--dash,4px)) / 2),var(--ok) 0 calc((var(--gap,7px) + var(--dash,4px)) / 2),transparent 0) left top/var(--gap,7px) 100% round no-repeat}
-.fix>span::before,.fixt>.ok::before{position:absolute;left:0;right:0;bottom:-.06em;height:var(--uh,2px);pointer-events:none}
+.fix>span::before,.q-legend-mark.dash{content:"";background:linear-gradient(90deg,transparent calc((var(--gap,7px) - var(--dash,4px)) / 2),var(--ok) 0 calc((var(--gap,7px) + var(--dash,4px)) / 2),transparent 0) left top/var(--gap,7px) 100% round no-repeat}
+.fix>span::before{position:absolute;left:0;right:0;bottom:-.06em;height:var(--uh,2px);pointer-events:none}
 @keyframes q-sai{0%,42%{opacity:1}54%,100%{opacity:0}}
 @keyframes q-entra{0%,42%{opacity:0;background-color:transparent}54%,74%{opacity:1;background-color:var(--ok-bg)}100%{opacity:1;background-color:transparent}}
 @keyframes q-traco{0%,54%{clip-path:inset(0 100% 0 0)}74%,100%{clip-path:inset(0 0 0 0)}}
 
 .js [data-say=swap]:not(.on,.done) .fix>span{opacity:0}
 .js [data-say=swap]:not(.on,.done) .fix::after{opacity:1}
-[data-say=swap].on .fix::after{animation:q-sai 1.5s ease var(--d,0s) both}
-[data-say=swap].on .fix>span{animation:q-entra 1.5s ease var(--d,0s) both}
-[data-say=swap].on .fix>span::before{animation:q-traco 1.5s ease var(--d,0s) both}
+[data-say].on .fix::after{animation:q-sai 1.5s ease var(--d,0s) both}
+[data-say].on .fix>span{animation:q-entra 1.5s ease var(--d,0s) both}
+[data-say].on .fix>span::before{animation:q-traco 1.5s ease var(--d,0s) both}
 
 .js :is([data-say=type],[data-say=pause],[data-say=loop]):not(.on,.done),.js :is([data-say=type],[data-say=pause],[data-say=loop]):not(.on,.done) *{color:transparent;text-decoration-color:transparent}
 .js :is([data-say=type],[data-say=pause],[data-say=loop]):not(.on,.done) .q-doubt{background:none}
 .js :is([data-say=type],[data-say=pause],[data-say=loop]):not(.on,.done) .fix>span::before,.js :is([data-say=type],[data-say=pause],[data-say=loop]):not(.on,.done) .q-count{visibility:hidden}
-.c{position:relative;animation:q-tecla .01s step-end var(--t,0s) backwards}
-.c::after{content:"";position:absolute;left:100%;top:.14em;bottom:.06em;width:max(2px,.06em);border-radius:1px;background:var(--blue);opacity:0;pointer-events:none;animation:q-car var(--k,.06s) step-end var(--t,0s)}
-.c.end::after{animation:q-pisca 1s step-end var(--t,0s) 2}
-.c.gone{color:transparent}
-.gone.fixt>*{opacity:0!important;animation:none}
-@keyframes q-tecla{from,to{color:transparent}}
-@keyframes q-car{from,to{opacity:1}}
-@keyframes q-pisca{0%{opacity:1}50%{opacity:0}}
-.fixt>.ok{animation:q-entra 1.5s ease var(--d,0s) both}
-.fixt>.ok::before{animation:q-traco 1.5s ease var(--d,0s) both}
-.fixt>.wr{opacity:0;animation:q-sai 1.5s ease var(--d,0s) both}
+.q-ink{display:block}
+[data-say]{position:relative}
+.q-cursor{position:absolute;left:0;top:0;width:max(2px,.06em);border-radius:1px;background:var(--blue);pointer-events:none}
+.q-cursor.rest{animation:q-pisca 1s step-end 2 forwards}
+@keyframes q-pisca{0%{opacity:1}50%,100%{opacity:0}}
 .late{animation:q-risca .01s step-end var(--t,0s) backwards}
 @keyframes q-risca{from,to{text-decoration-color:transparent}}
 
@@ -374,3 +368,9 @@ html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .q-asked{display:flex;align-items:center;gap:10px}
 [data-options]{width:100%}
 .q-page .q-phone{margin:0 auto}
+
+.q-top-side{display:flex;align-items:center;gap:8px}
+.q-theme{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text2);cursor:pointer}
+.q-theme:hover{background:var(--soft);color:var(--text)}
+.q-sun,[data-theme=dark] .q-moon{display:none}
+[data-theme=dark] .q-sun{display:block}

@@ -14,6 +14,9 @@ const reads = 3000;
 const erases = 400;
 const opens = 350;
 const enough = 0.6;
+const fontWait = 1500;
+const spill = 40;
+const dashRoom = 0.12;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}s`;
@@ -40,11 +43,18 @@ class Pace {
   }
 }
 
-interface Layer {
-  nodes: Node[];
+interface Mark {
+  at: number;
+  x: number;
+  line: number;
+}
+
+interface Plan {
+  marks: Mark[];
+  lines: number[];
+  size: number;
   ends: number;
   doubts: number[];
-  fixes: HTMLElement[];
 }
 
 const wrongOf = (word: Element) => word.getAttribute("data-wrong") ?? "";
@@ -57,73 +67,130 @@ function typedText(source: Element): string {
   return copy.textContent ?? "";
 }
 
-// Builds the phrase letter by letter over the space it will take, each letter with the moment it shows up.
-function layerOf(source: Element, together: boolean): Layer {
-  const pace = new Pace(typedText(source));
-  const doubts: number[] = [];
-  const fixes: HTMLElement[] = [];
-  let last: HTMLElement | null = null;
+const brush = document.createElement("canvas").getContext("2d")!;
 
-  const letters = (text: string, into: Node) => {
-    for (const letter of text) {
-      last = document.createElement("span");
-      last.className = "c";
-      last.textContent = letter;
-      last.style.setProperty("--t", seconds(pace.now));
-      last.style.setProperty("--k", seconds(pace.step(letter)));
-      into.appendChild(last);
-    }
-  };
-  const copy = (node: Node): Node => {
-    if (node instanceof Text) {
-      const part = document.createDocumentFragment();
-      letters(node.data, part);
-      return part;
-    }
-    const made = node.cloneNode(false) as HTMLElement;
-    if (made.matches(".q-count")) {
-      made.style.visibility = "hidden";
-      return made;
-    }
-    if (made.matches("[data-wrong]")) {
-      const [right, wrong] = [document.createElement("span"), document.createElement("span")];
-      right.className = "ok";
-      right.textContent = node.textContent;
-      wrong.className = "wr";
-      wrong.setAttribute("aria-hidden", "true");
-      letters(wrongOf(made), wrong);
-      made.className = "fixt";
-      made.removeAttribute("data-wrong");
-      made.style.setProperty("--d", seconds(pace.now + afterWord - swapAt));
-      made.append(right, wrong);
-      fixes.push(made);
-      return made;
-    }
-    for (const child of node.childNodes) made.appendChild(copy(child));
-    if (made.matches(".q-doubt")) {
-      made.classList.add("late");
-      made.style.setProperty("--t", seconds(pace.now + afterWord));
+// The text of a phrase, always whole and in its final place, of which only what was already typed is seen.
+class Ink {
+  readonly el = document.createElement("span");
+  private readonly cursor = document.createElement("span");
+
+  constructor(private readonly host: HTMLElement) {
+    this.el.className = "q-ink";
+    this.cursor.className = "q-cursor";
+    this.cursor.setAttribute("aria-hidden", "true");
+    this.el.append(...[...host.childNodes].filter((node) => !(node instanceof Element && node.matches("[aria-hidden]"))));
+    host.prepend(this.el);
+  }
+
+  // Finds where each letter shows up and when, the wrong words over the place of the right ones, and sets when each word is fixed or underlined.
+  plan(together: boolean): Plan {
+    const style = getComputedStyle(this.host);
+    const size = parseFloat(style.fontSize);
+    const spacing = parseFloat(style.letterSpacing) || 0;
+    const origin = this.el.getBoundingClientRect();
+    const pace = new Pace(typedText(this.el));
+    const [marks, lines, doubts]: [Mark[], number[], number[]] = [[], [], []];
+    const fixes: HTMLElement[] = [];
+    const range = document.createRange();
+
+    const mark = (letter: string, right: number, { top, height }: DOMRect) => {
+      const last = marks.at(-1);
+      if (height === 0) marks.push({ at: pace.now, x: last?.x ?? 0, line: last?.line ?? 0 });
+      else {
+        const middle = top + height / 2 - origin.top;
+        if (lines.length === 0 || middle > lines.at(-1)! + size / 2) lines.push(middle);
+        marks.push({ at: pace.now, x: right - origin.left, line: lines.length - 1 });
+      }
+      pace.step(letter);
+    };
+    const go = (node: Node) => {
+      if (node instanceof Text) {
+        let at = 0;
+        for (const letter of node.data) {
+          range.setStart(node, at);
+          range.setEnd(node, (at += letter.length));
+          const box = range.getBoundingClientRect();
+          mark(letter, box.right, box);
+        }
+        return;
+      }
+      const word = node as HTMLElement;
+      if (word.matches("[data-wrong]")) {
+        const box = word.getBoundingClientRect();
+        brush.font = style.font;
+        [...wrongOf(word)].forEach((letter, i, all) => mark(letter, box.left + brush.measureText(all.slice(0, i + 1).join("")).width + spacing * (i + 1), box));
+        word.style.setProperty("--d", seconds(pace.now + afterWord - swapAt));
+        fixes.push(word);
+        return;
+      }
+      for (const child of word.childNodes) go(child);
+      if (!word.matches(".q-doubt")) return;
+      word.classList.add("late");
+      word.style.setProperty("--t", seconds(pace.now + afterWord));
       doubts.push(pace.now + afterWord);
-    }
-    return made;
-  };
+    };
+    for (const node of this.el.childNodes) go(node);
+    if (together) for (const word of fixes) word.style.setProperty("--d", seconds(pace.now + phonePause - swapAt));
+    return { marks, lines, size, ends: pace.now, doubts };
+  }
 
-  const nodes = [...source.childNodes].map(copy);
-  (last as HTMLElement | null)?.classList.add("end");
-  if (together) for (const word of fixes) word.style.setProperty("--d", seconds(pace.now + phonePause - swapAt));
-  return { nodes, ends: pace.now, doubts, fixes };
+  // Uncovers the first letters of a plan and leaves the cursor after them.
+  show({ marks, lines, size }: Plan, typed: number): void {
+    const { x, line } = marks[typed - 1] ?? { x: 0, line: 0 };
+    const { offsetWidth: width, offsetHeight: height, offsetLeft, offsetTop } = this.el;
+    const under = (i: number) => (i < 0 ? -spill : i >= lines.length - 1 ? height + spill : (lines[i]! + lines[i + 1]!) / 2 + size * dashRoom);
+    const [top, bottom] = [under(line - 1), under(line)];
+    const corners = [[-spill, -spill], [width + spill, -spill], [width + spill, top], [x, top], [x, bottom], [-spill, bottom]];
+    this.el.style.clipPath = typed === 0 ? "inset(100%)" : `polygon(${corners.map(([a, b]) => `${a!.toFixed(1)}px ${b!.toFixed(1)}px`).join(", ")})`;
+    if (!this.cursor.isConnected) this.host.append(this.cursor);
+    this.cursor.style.cssText = `height:${size}px;transform:translate(${offsetLeft + x}px, ${offsetTop + (lines[line] ?? 0) - size / 2}px)`;
+  }
+
+  // Types a plan, at each moment as much as its time asks for, while it may go on.
+  type(plan: Plan, goesOn: () => boolean): void {
+    const start = performance.now();
+    let typed = 0;
+    this.cursor.classList.remove("rest");
+    this.show(plan, 0);
+    const frame = () => {
+      if (!goesOn()) return;
+      const before = typed;
+      while (typed < plan.marks.length && plan.marks[typed]!.at <= performance.now() - start) typed++;
+      if (typed !== before) this.show(plan, typed);
+      if (typed < plan.marks.length) requestAnimationFrame(frame);
+      else this.cursor.classList.add("rest");
+    };
+    requestAnimationFrame(frame);
+  }
+
+  async erase(plan: Plan): Promise<void> {
+    const start = performance.now();
+    this.cursor.classList.remove("rest");
+    for (let left = plan.marks.length; left > 0; ) {
+      await new Promise(requestAnimationFrame);
+      left = Math.max(0, Math.floor((1 - (performance.now() - start) / erases) * plan.marks.length));
+      this.show(plan, left);
+    }
+  }
+
+  // Leaves the whole text in sight.
+  uncover(): void {
+    this.cursor.remove();
+    this.el.style.clipPath = "";
+    for (const word of this.el.querySelectorAll(".late")) word.classList.remove("late");
+  }
 }
 
 // A phrase of the page that shows up as if written there and then, once.
 class Phrase {
-  private readonly own: Node[];
+  private readonly ink: Ink | null;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private settle: (() => void) | null = null;
   done = false;
   playing = false;
 
   constructor(readonly el: HTMLElement) {
-    this.own = [...el.childNodes];
+    this.ink = el.dataset.say === "swap" ? null : new Ink(el);
   }
 
   play(): Promise<void> {
@@ -144,7 +211,12 @@ class Phrase {
     this.done = true;
     this.playing = false;
     for (const timer of this.timers) clearTimeout(timer);
-    this.el.replaceChildren(...this.own);
+    this.ink?.uncover();
+    const count = this.el.querySelector<HTMLElement>(".q-count");
+    if (count) {
+      count.textContent = String(this.el.querySelectorAll(".q-doubt").length);
+      count.style.visibility = "";
+    }
     this.el.classList.remove("on", "talking");
     this.el.classList.add("done");
     this.el.closest(".q-phone")?.classList.add("done");
@@ -179,11 +251,17 @@ class Phrase {
   }
 
   private type(together: boolean): void {
-    const layer = layerOf(this.el, together);
-    this.el.replaceChildren(...layer.nodes);
+    const ink = this.ink!;
+    const plan = ink.plan(together);
+    const width = ink.el.offsetWidth;
+    ink.type(plan, () => {
+      if (ink.el.offsetWidth !== width) this.finish();
+      return !this.done;
+    });
     this.el.classList.add("on");
     const count = this.el.querySelector<HTMLElement>(".q-count");
-    layer.doubts.forEach((at, i) =>
+    if (count) count.style.visibility = "hidden";
+    plan.doubts.forEach((at, i) =>
       this.after(at, () => {
         if (!count) return;
         count.textContent = String(i + 1);
@@ -192,18 +270,19 @@ class Phrase {
     );
     if (together) {
       const phone = this.el.closest(".q-phone");
-      this.after(layer.ends + phonePause, () => phone?.classList.add("fixed"));
-      this.after(layer.ends + phonePause + phoneShows, () => this.finish());
+      this.after(plan.ends + phonePause, () => phone?.classList.add("fixed"));
+      this.after(plan.ends + phonePause + phoneShows, () => this.finish());
       return;
     }
-    this.after(layer.ends + betweenWords, () => this.free());
-    this.after(layer.ends + swapLasts + 500, () => this.finish());
+    this.after(plan.ends + betweenWords, () => this.free());
+    this.after(plan.ends + swapLasts + 500, () => this.finish());
   }
 }
 
 // The one phrase that goes on: typed, fixed, read, erased and followed by the next, while someone can see it.
 class Loop {
   private readonly phrases: Element[];
+  private readonly ink: Ink;
   private seen = false;
   private look: (() => void) | null = null;
 
@@ -212,6 +291,7 @@ class Loop {
     const first = document.createElement("p");
     first.append(...[...el.childNodes].map((node) => node.cloneNode(true)));
     this.phrases = [first, ...(more ? more.content.children : [])];
+    this.ink = new Ink(el);
     new IntersectionObserver(([entry]) => {
       this.seen = entry?.isIntersecting ?? false;
       if (this.seen) this.look?.();
@@ -241,22 +321,13 @@ class Loop {
   async run(): Promise<never> {
     for (let turn = 0; ; turn++) {
       await this.visible();
-      const layer = layerOf(this.phrases[turn % this.phrases.length]!, false);
-      this.el.replaceChildren(...layer.nodes);
+      this.ink.el.replaceChildren(...[...this.phrases[turn % this.phrases.length]!.childNodes].map((node) => node.cloneNode(true)));
+      const plan = this.ink.plan(false);
+      this.ink.type(plan, () => true);
       this.el.classList.add("on");
-      await wait(layer.ends + reads);
+      await wait(plan.ends + reads);
       await this.visible();
-      await this.erase();
-    }
-  }
-
-  private async erase(): Promise<void> {
-    const parts = [...this.el.querySelectorAll(".c, .fixt")].filter((part) => !part.closest(".wr")).reverse();
-    const start = performance.now();
-    for (let gone = 0; gone < parts.length; ) {
-      await new Promise(requestAnimationFrame);
-      const until = Math.ceil(((performance.now() - start) / erases) * parts.length);
-      for (; gone < Math.min(until, parts.length); gone++) parts[gone]!.classList.add("gone");
+      await this.ink.erase(plan);
     }
   }
 }
@@ -265,7 +336,7 @@ class Loop {
 export function startPhrases(): void {
   const live = document.documentElement.classList.contains("js");
   const phrases = new Map<Element, Phrase>();
-  let queue: Promise<void> = wait(opens);
+  let queue: Promise<void> = Promise.all([wait(opens), Promise.race([document.fonts.ready, wait(fontWait)])]).then(() => undefined);
   const say = (phrase: Phrase) => {
     queue = queue.then(() => (inSight(phrase.el) ? phrase.play() : phrase.finish()));
   };

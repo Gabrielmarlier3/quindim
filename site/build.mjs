@@ -15,13 +15,15 @@ const read = (path) => readFileSync(path, "utf8");
 const digest = (...parts) => parts.reduce((hash, part) => hash.update(part), createHash("sha256")).digest("hex").slice(0, 10);
 
 // Changes a file of the extension on its way into the page, and fails when what it looks for is gone.
-function rewrite(path, from, to) {
+function rewrite(path, ...changes) {
   return {
     name: `rewrite ${path}`,
     setup: (b) => b.onLoad({ filter: new RegExp(`extension/src/${path.replace(".", "\\.")}$`) }, (file) => {
-      const source = read(file.path);
-      if (!source.includes(from)) throw new Error(`${path} no longer has ${from}`);
-      return { contents: source.replace(from, to), loader: "ts" };
+      const contents = changes.reduce((source, [from, to]) => {
+        if (!source.includes(from)) throw new Error(`${path} no longer has ${from}`);
+        return source.replace(from, to);
+      }, read(file.path));
+      return { contents, loader: "ts" };
     }),
   };
 }
@@ -34,20 +36,23 @@ const folders = ["data", "full"];
 const files = `words/${digest(...folders.flatMap((folder) => readdirSync(`../lists/${folder}`).sort().map((file) => readFileSync(`../lists/${folder}/${file}`))))}/`;
 for (const folder of folders) cpSync(`../lists/${folder}`, `dist/${files}lists/${folder}`, { recursive: true });
 
-const { metafile } = await build({
-  entryPoints: { page: "src/page.ts", early: "src/early.ts" },
-  bundle: true, splitting: true, format: "esm", minify: true, metafile: true, logLevel: "warning",
-  outdir: "dist/js", entryNames: "[name]-[hash]", chunkNames: "[name]-[hash]",
-  target: ["chrome109", "firefox125", "safari16.4"],
+const target = ["chrome109", "firefox125", "safari16.4"];
+const common = { bundle: true, minify: true, metafile: true, logLevel: "warning", outdir: "dist/js", entryNames: "[name]-[hash]", target };
+const nameOf = ({ metafile: { outputs } }, entry) => Object.keys(outputs).find((path) => outputs[path].entryPoint === entry).replace("dist", "");
+const early = nameOf(await build({ ...common, entryPoints: { early: "src/early.ts" }, format: "iife" }), "src/early.ts");
+const page = nameOf(await build({
+  ...common,
+  entryPoints: { page: "src/page.ts" }, splitting: true, format: "esm", chunkNames: "[name]-[hash]",
   define: { LISTS: JSON.stringify(files) },
   plugins: [
-    rewrite("content/overlay.ts", '"proofreader-overlay"', '"quindim-demo"'),
-    rewrite("content/styles.ts", "export const overlayCss = `", "export const overlayCss = `\n.foot { display: none !important; }"),
+    rewrite("content/overlay.ts", ['"proofreader-overlay"', '"quindim-demo"']),
+    rewrite("content/styles.ts",
+      ["export const overlayCss = `", "export const overlayCss = `\n.foot { display: none !important; }"],
+      ["@media (prefers-color-scheme: dark) {\n  .layer {", "@media all {\n  :host([data-dark]) .layer {"]),
   ],
-});
-const built = (entry) => Object.keys(metafile.outputs).find((path) => metafile.outputs[path].entryPoint === entry).replace("dist", "");
+}), "src/page.ts");
 
-const { outputFiles: [style] } = buildSync({ entryPoints: ["static/css/quindim.css"], bundle: true, minify: true, write: false, external: ["/fonts/*"], target: ["chrome109", "firefox125", "safari16.4"] });
+const { outputFiles: [style] } = buildSync({ entryPoints: ["static/css/quindim.css"], bundle: true, minify: true, write: false, external: ["/fonts/*"], target });
 const css = `/css/quindim-${digest(style.contents)}.css`;
 rmSync("dist/css/quindim.css");
 writeFileSync(`dist${css}`, style.contents);
@@ -59,7 +64,7 @@ const shell = read("parts/shell.html");
 function write(file, { title, description, path, body, extra = "" }) {
   const values = {
     title: escape(title), description: escape(description), address: origin + path, body, extra,
-    top: read("parts/top.html"), foot: read("parts/foot.html"), css, early: built("src/early.ts"), page: built("src/page.ts"),
+    top: read("parts/top.html"), foot: read("parts/foot.html"), css, early, page,
   };
   const html = shell.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name]);
   mkdirSync(dirname(`dist/${file}`), { recursive: true });

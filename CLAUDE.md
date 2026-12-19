@@ -5,6 +5,7 @@ Quindim (once Proofreader, the name this folder keeps) is a grammar checker for 
 ## Restrictions
 
 - Run the build and the tests of the part you changed when finished.
+- Every update of Quindim raises the number in `VERSION` before it is installed on a phone, loaded in a browser, published on a server or released: patch for a fix, minor for something new, major for what breaks an existing install or its settings. A version already delivered is never used again for different code.
 - The product is Quindim everywhere a person sees it. What no one sees keeps the old name, so existing installs keep working: this folder, the Go module, the native host `dev.marliere.proofreader`, the Android package and classes, the `proofreader-overlay` element, the `data-proofreader` opt-out and the `PROOFREADER_*` variables. The install moves what an install under the old name left.
 - Builds and tests never use more than half of the machine. The `Makefile` of `server/` sets `GOMAXPROCS`, `go build -p` and `go test -p`; the extension runs vitest with half of the cores and `npm ci --maxsockets 4`; `android/gradle.properties` caps Gradle at six workers, a 3 GB heap and a 2 GB Kotlin daemon.
 - Everything written to this repository is in English. The text the person sees in the extension comes from `extension/static/_locales/en` and `_locales/pt_BR` through `chrome.i18n`; a new text gets both. The installer's messages are in both languages too, and the reasons claude writes follow the browser's language. The Android app's texts live in `res/values` (English) and `res/values-pt-rBR`.
@@ -17,6 +18,7 @@ Quindim (once Proofreader, the name this folder keeps) is a grammar checker for 
 - The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors. The Android bubble leaves out password, e-mail, URL, number, phone and date fields.
 - No comment in the code besides one short line stating the purpose of a function, type or package.
 - Server logs go through `log/slog`, and only for start, stop and failures.
+- The fixes without the AI run inside the extension (`extension/src/words`) and the app (`words/`), from the lists of `lists/data`; `server/internal/words` is the reference copy, used only to build and measure them. A change goes into the three, and `go run ./cmd/gencases` writes the cases all of them must answer alike.
 - `server/internal/memory` keeps fixes under SHA-256 fingerprints and never stores a sentence. Run the live quality test (`go test -tags live ./internal/runner/`, with `LIVE_AI_BACKEND` for an AI other than Claude) after changing the prompt, the schema, the input or the model, since the memory starts over with each of them; an AI enters only above 95% of the known errors.
 
 ## Documents

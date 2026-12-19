@@ -2,9 +2,11 @@ import { element, icon, icons } from "../shared/dom";
 import { policyPage } from "../shared/helper";
 import { localizePage, t } from "../shared/i18n";
 import { loadSettings, saveSettings } from "../shared/settings";
+import { followTheme } from "../shared/theme";
 
 const autoFix = document.getElementById("auto-fix") as HTMLButtonElement;
 
+followTheme();
 localizePage();
 document.title = t("welcome_title");
 (document.getElementById("privacy") as HTMLAnchorElement).href = policyPage();

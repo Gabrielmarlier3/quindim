@@ -46,9 +46,7 @@ const page = nameOf(await build({
   define: { LISTS: JSON.stringify(files) },
   plugins: [
     rewrite("content/overlay.ts", ['"proofreader-overlay"', '"quindim-demo"']),
-    rewrite("content/styles.ts",
-      ["export const overlayCss = `", "export const overlayCss = `\n.foot { display: none !important; }"],
-      ["@media (prefers-color-scheme: dark) {\n  .layer {", "@media all {\n  :host([data-dark]) .layer {"]),
+    rewrite("content/styles.ts", ["export const overlayCss = `", "export const overlayCss = `\n.foot { display: none !important; }"]),
   ],
 }), "src/page.ts");
 

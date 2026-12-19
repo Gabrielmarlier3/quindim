@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Quindim</title>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="dark.css" id="dark" media="(prefers-color-scheme: dark)">
 </head>
 <body class="advanced">
 <main>
@@ -32,6 +33,16 @@
       <li><span><span data-i18n="update_step_reload"></span> <span class="muted" data-i18n="update_step_confirm"></span></span><button type="button" class="btn big" id="update-reload" data-i18n="update_reload"></button></li>
     </ol>
     <p class="links"><a id="update-notes" target="_blank" data-i18n="update_notes"></a></p>
+  </section>
+
+  <section class="panel">
+    <h2 id="theme-label" data-i18n="advanced_theme"></h2>
+    <p data-i18n="advanced_theme_hint"></p>
+    <div class="segmented three" role="radiogroup" aria-labelledby="theme-label">
+      <button type="button" class="segment" role="radio" data-theme="auto" aria-checked="true" data-i18n="theme_auto"></button>
+      <button type="button" class="segment" role="radio" data-theme="light" aria-checked="false" data-i18n="theme_light"></button>
+      <button type="button" class="segment" role="radio" data-theme="dark" aria-checked="false" data-i18n="theme_dark"></button>
+    </div>
   </section>
 
   <section class="panel">

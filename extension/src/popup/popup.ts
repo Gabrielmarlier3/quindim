@@ -2,6 +2,7 @@ import { button, element, icon, icons } from "../shared/dom";
 import { backendNames, chosen, downloads, experimental, localOf, signInCommands, summary, type HelperReply, type Local } from "../shared/helper";
 import { localizePage, t } from "../shared/i18n";
 import { connectionOf, describe, loadSettings, saveSettings, type Settings } from "../shared/settings";
+import { followTheme } from "../shared/theme";
 import type { BackendState, CheckResponse, Connection, Status } from "../shared/types";
 import { available, noteSeen } from "../shared/update";
 
@@ -421,4 +422,5 @@ async function start(): Promise<void> {
   void showUpdate();
 }
 
+followTheme();
 void start();

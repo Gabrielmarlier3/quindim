@@ -1,6 +1,8 @@
 import { t } from "./i18n";
 import type { CheckError, Connection, Status } from "./types";
 
+export type Theme = "auto" | "light" | "dark";
+
 export interface Settings {
   enabled: boolean;
   disabledSites: string[];
@@ -8,13 +10,14 @@ export interface Settings {
   typingPause: number;
   autoFix: boolean;
   updates: boolean;
+  theme: Theme;
   backend: string;
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, updates: true, backend: "", connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, updates: true, theme: "auto", backend: "", connection: "", serverUrl: "", accessKey: "" };
 
 export const pauseLimits = { min: 300, max: 3000, step: 100 };
 

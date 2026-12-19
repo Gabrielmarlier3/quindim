@@ -646,5 +646,20 @@
   },
   "advanced_updates_hint": {
     "message": "Asks GitHub for the latest version, twice a day at most. Nothing of yours is sent."
+  },
+  "advanced_theme": {
+    "message": "Appearance"
+  },
+  "advanced_theme_hint": {
+    "message": "For the Quindim button, this page and the cards shown over your text. Automatic follows the browser."
+  },
+  "theme_auto": {
+    "message": "Automatic"
+  },
+  "theme_light": {
+    "message": "Light"
+  },
+  "theme_dark": {
+    "message": "Dark"
   }
 }

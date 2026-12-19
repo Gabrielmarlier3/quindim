@@ -28,7 +28,7 @@ const manifest = JSON.parse(readFileSync("static/manifest.json", "utf8"));
 manifest.version = process.env.PROOFREADER_VERSION ?? readFileSync("../VERSION", "utf8").trim();
 manifest.host_permissions = granted;
 writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
-for (const file of ["popup.html", "options.html", "welcome.html", "ui.css", "icons", "_locales"]) {
+for (const file of ["popup.html", "options.html", "welcome.html", "ui.css", "dark.css", "icons", "_locales"]) {
   cpSync(`static/${file}`, `dist/${file}`, { recursive: true });
 }
 for (const folder of ["data", "full"]) cpSync(`../lists/${folder}`, `dist/lists/${folder}`, { recursive: true });

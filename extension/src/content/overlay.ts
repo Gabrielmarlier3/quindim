@@ -1,10 +1,12 @@
 import { t } from "../shared/i18n";
 import { button, clamp, element, icon, icons, place } from "../shared/dom";
+import type { Theme } from "../shared/settings";
+import { darkMedia } from "../shared/theme";
 import { List } from "./list";
 import type { Actions, Mark, Snapshot } from "./model";
 import { wordOf, type Located } from "./paragraphs";
 import type { Box } from "./rects";
-import { overlayCss } from "./styles";
+import { darkCss, overlayCss } from "./styles";
 
 const gap = 6;
 const hoverOpens = 250;
@@ -22,6 +24,7 @@ export class Overlay {
   private readonly wave: HTMLElement;
   private readonly tick: SVGSVGElement;
   private readonly card: HTMLElement;
+  private readonly dark = document.createElement("style");
   private readonly list: List;
   private snapshot: Snapshot = empty;
   private cardKey: string | null = null;
@@ -33,6 +36,8 @@ export class Overlay {
     const root = this.host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
     style.textContent = overlayCss;
+    this.dark.textContent = darkCss;
+    this.theme = "auto";
     const layer = element("div", "layer");
     this.scratch = element("div", "scratch");
     this.lines = element("div", "lines");
@@ -44,7 +49,7 @@ export class Overlay {
     this.list = new List(actions, redraw);
     this.badge.hidden = this.card.hidden = true;
     layer.append(this.scratch, this.lines, this.badge, this.card, this.list.el);
-    root.append(style, layer);
+    root.append(style, this.dark, layer);
     for (const el of [this.badge, this.card, this.list.el]) {
       el.addEventListener("mousedown", (event) => event.preventDefault());
     }
@@ -55,6 +60,10 @@ export class Overlay {
       if (this.list.isOpen) this.list.hide();
       else this.list.show();
     });
+  }
+
+  set theme(theme: Theme) {
+    this.dark.media = darkMedia(theme);
   }
 
   get element(): HTMLElement {

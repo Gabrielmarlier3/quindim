@@ -11,17 +11,6 @@ export const overlayCss = `
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   position: fixed; inset: 0; pointer-events: none; z-index: 2147483646;
 }
-@media (prefers-color-scheme: dark) {
-  .layer {
-    --surface: #1a1c1f; --text: #eceef1; --muted: #a3a9b2; --line: #30343a; --soft: #25282d; --selected: #1c2a3d;
-    --accent: #1f6fcc; --accent-hover: #2b7ad6; --apply-bg: #1d2b3d; --apply-fg: #8cc4ff; --link: #8cc4ff;
-    --del: #ff8f86; --ins: #6fd69a; --chip-on-bg: #1c2a3d; --chip-on-border: #3b6aa3;
-    --spelling: #ff6b6b; --grammar: #f2b240; --punctuation: #3cc4b4; --mark: rgba(255, 107, 107, 0.2); --fixed-mark: rgba(111, 214, 154, 0.18);
-    --ok-bg: #173326; --ok: #6fd69a; --warn-bg: #3a2a14; --warn: #f2b240;
-    --toast-bg: #eceef1; --toast-fg: #1a1c1f; --toast-action: #0b63c4; --kbd: #25282d;
-    --shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  }
-}
 button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 svg { flex: none; }
@@ -174,4 +163,16 @@ kbd {
   font-size: 13px; font-weight: 600; cursor: pointer;
 }
 [hidden] { display: none !important; }
+`;
+
+export const darkCss = `
+.layer {
+  --surface: #1a1c1f; --text: #eceef1; --muted: #a3a9b2; --line: #30343a; --soft: #25282d; --selected: #1c2a3d;
+  --accent: #1f6fcc; --accent-hover: #2b7ad6; --apply-bg: #1d2b3d; --apply-fg: #8cc4ff; --link: #8cc4ff;
+  --del: #ff8f86; --ins: #6fd69a; --chip-on-bg: #1c2a3d; --chip-on-border: #3b6aa3;
+  --spelling: #ff6b6b; --grammar: #f2b240; --punctuation: #3cc4b4; --mark: rgba(255, 107, 107, 0.2); --fixed-mark: rgba(111, 214, 154, 0.18);
+  --ok-bg: #173326; --ok: #6fd69a; --warn-bg: #3a2a14; --warn: #f2b240;
+  --toast-bg: #eceef1; --toast-fg: #1a1c1f; --toast-action: #0b63c4; --kbd: #25282d;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
 `;

@@ -5,7 +5,6 @@ import { keep, standIn } from "./browser";
 declare const LISTS: string;
 
 const locale = "pt-BR";
-const overlay = "quindim-demo";
 
 // Answers the extension's code as its service worker does for who has no AI.
 async function answer(message: Message): Promise<CheckResponse | undefined> {
@@ -14,11 +13,12 @@ async function answer(message: Message): Promise<CheckResponse | undefined> {
   return undefined;
 }
 
-// Has the extension's card follow the theme of this page, as it follows the device anywhere else.
+// Has the extension wear the theme of this page, as the person would pick in its settings.
 function followTheme(): void {
   const root = document.documentElement;
-  const paint = () => document.querySelector(overlay)?.toggleAttribute("data-dark", root.dataset.theme === "dark");
-  new MutationObserver(paint).observe(root, { childList: true, attributes: true, attributeFilter: ["data-theme"] });
+  const wear = () => void keep({ theme: root.dataset.theme });
+  new MutationObserver(wear).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  wear();
 }
 
 // Runs the extension itself on this page.

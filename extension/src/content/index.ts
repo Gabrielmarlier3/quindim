@@ -1,4 +1,4 @@
-import { connectionOf, describe, pauseOf, siteEnabled, type Settings } from "../shared/settings";
+import { connectionOf, describe, pauseOf, siteEnabled, type Settings, type Theme } from "../shared/settings";
 import type { CheckError, CheckResponse, Issue, Message } from "../shared/types";
 import { placeCaret, replaceInControl, replaceInEditable, selectionOf } from "./apply";
 import { learn } from "./auto";
@@ -788,6 +788,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.connection || changes.serverUrl || changes.accessKey) void setupChanged();
   if (changes.typingPause) typingPause = pauseOf(changes.typingPause.newValue);
+  if (changes.theme) overlay.theme = (changes.theme.newValue as Theme | undefined) ?? "auto";
   if (changes.autoFix) {
     autoFixOn = changes.autoFix.newValue === true;
     if (active) scheduleFix(active, 0);
@@ -805,9 +806,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   requestRender();
 });
 
-void learnConnection().then(() => chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause", "autoFix"])).then((stored) => {
+void learnConnection().then(() => chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause", "autoFix", "theme"])).then((stored) => {
   typingPause = pauseOf(stored.typingPause);
   autoFixOn = stored.autoFix === true;
+  overlay.theme = (stored.theme as Theme | undefined) ?? "auto";
   settings = { enabled: (stored.enabled as boolean | undefined) ?? true, disabledSites: (stored.disabledSites as string[] | undefined) ?? [] };
   learnWords(stored.dictionary as string[] | undefined);
   const field = on() ? resolveField(document.activeElement) : null;

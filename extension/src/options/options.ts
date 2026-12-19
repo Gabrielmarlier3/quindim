@@ -2,7 +2,8 @@ import { button, element, icon, icons } from "../shared/dom";
 import { credits } from "../shared/credits";
 import { extensionPackage, policyPage, releasePage, sourcePage } from "../shared/helper";
 import { counted, localizePage, t } from "../shared/i18n";
-import { connectionOf, loadSettings, pauseLimits, pauseOf, saveSettings } from "../shared/settings";
+import { connectionOf, loadSettings, pauseLimits, pauseOf, saveSettings, type Theme } from "../shared/settings";
+import { followTheme } from "../shared/theme";
 import { available, fromFolder, noteSeen, reloadFromFolder, running } from "../shared/update";
 
 const keys = document.getElementById("keys") as HTMLElement;
@@ -17,6 +18,7 @@ const pause = document.getElementById("pause") as HTMLInputElement;
 const pauseValue = document.getElementById("pause-value") as HTMLElement;
 const update = document.getElementById("update") as HTMLElement;
 const updates = document.getElementById("updates") as HTMLButtonElement;
+const themes = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme]"));
 const seconds = new Intl.NumberFormat(chrome.i18n.getUILanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function secondsOf(ms: number): string {
@@ -30,6 +32,11 @@ async function showPause(): Promise<void> {
   (document.getElementById("pause-panel") as HTMLElement).hidden = connectionOf(settings) === "none";
   pause.value = String(pauseOf(typingPause) / 1000);
   pauseValue.textContent = secondsOf(pauseOf(typingPause));
+}
+
+async function showTheme(): Promise<void> {
+  const { theme } = await loadSettings();
+  for (const choice of themes) choice.setAttribute("aria-checked", String(choice.dataset.theme === theme));
 }
 
 async function showShortcut(): Promise<void> {
@@ -127,6 +134,7 @@ pause.addEventListener("input", () => {
 });
 pause.addEventListener("change", () => void saveSettings({ typingPause: pauseOf(Number(pause.value) * 1000) }));
 
+for (const choice of themes) choice.addEventListener("click", () => void saveSettings({ theme: choice.dataset.theme as Theme }));
 updates.addEventListener("click", () => void saveSettings({ updates: updates.getAttribute("aria-checked") !== "true" }));
 (document.getElementById("update-folder") as HTMLButtonElement).addEventListener("click", () => void chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }));
 (document.getElementById("update-reload") as HTMLButtonElement).addEventListener("click", () => void reloadFromFolder());
@@ -136,9 +144,11 @@ changeShortcut.addEventListener("click", () => void chrome.tabs.create({ url: "c
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes.dictionary || changes.disabledSites)) void showLists();
   if (area === "local" && (changes.connection || changes.serverUrl)) void showPause();
+  if (area === "local" && changes.theme) void showTheme();
   if (area === "local" && (changes.updates || changes.updateLatest)) void showUpdate();
 });
 
+followTheme();
 localizePage();
 const version = running();
 (document.getElementById("version") as HTMLElement).textContent = version;
@@ -160,6 +170,7 @@ const version = running();
 (document.getElementById("update-download") as HTMLAnchorElement).href = extensionPackage;
 showOutcome();
 void showUpdate();
+void showTheme();
 void showShortcut();
 void showPause();
 void showLists();

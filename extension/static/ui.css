@@ -70,6 +70,8 @@ svg { flex: none; }
 .banner svg { color: var(--warn); }
 .banner span { flex: 1; font-size: 12.5px; }
 .banner .btn { height: 30px; padding: 0 10px; background: var(--surface); }
+.banner.news { margin-top: 12px; margin-bottom: 4px; background: var(--selected); }
+.banner.news svg { color: var(--accent); }
 .connection { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .eyebrow-row { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
@@ -172,6 +174,18 @@ body.advanced { min-height: 100vh; padding: 40px 20px 56px; background: var(--pa
 }
 .sites .host { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .empty { padding: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 12.5px; color: var(--muted); }
+.panel .switch-row { padding-top: 10px; border-top: 1px solid var(--soft); }
+.panel .switch-row .small { white-space: normal; }
+.outcome { flex-direction: row; align-items: center; gap: 14px; }
+.outcome > div { flex: 1; min-width: 0; }
+.outcome p { color: var(--muted); }
+.tasks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: task; }
+.tasks li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 0; border-top: 1px solid var(--soft); counter-increment: task; }
+.tasks li::before {
+  content: counter(task); flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 700;
+}
+.tasks li > span { flex: 1 1 240px; min-width: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; }
 
 .credits { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }

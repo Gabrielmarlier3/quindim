@@ -373,3 +373,25 @@ it("changes nothing with the fixes off", async () => {
   expect(page.text).toBe("foi muito lonje e nao voltou ");
   expect(page.changes).toEqual([]);
 });
+
+describe("without an AI, a word in doubt shows up once the others of its sentence are fixed", () => {
+  it("by the person, one by one", async () => {
+    await open();
+    await page.paste("voce nao viu o porblema do sitema novo ");
+    await page.rest(2000);
+    expect(page.underlined).toEqual(["voce>você", "nao>não", "porblema>problema"]);
+    for (const word of ["voce", "nao", "porblema"]) await page.apply(word);
+    await page.rest(2000);
+    expect(page.text).toBe("você não viu o problema do sitema novo ");
+    expect(page.underlined).toEqual(["sitema>sistema"]);
+  });
+
+  it("and a word the person took back stays back", async () => {
+    await open();
+    await page.type("voce nao viu o porblema do sitema novo ");
+    await page.undo("problema");
+    await page.rest(6000);
+    expect(page.text).toBe("você não viu o porblema do sitema novo ");
+    expect(page.underlined).toEqual(["sitema>sistema"]);
+  });
+});

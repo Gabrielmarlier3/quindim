@@ -588,6 +588,63 @@
     "message": "O seu texto fica aqui"
   },
   "welcome_privacy_text": {
-    "message": "As correções são feitas neste computador e nada do que você digita é enviado. Se quiser também gramática e pontuação, dá para conectar uma IA no botão do Quindim; só aí as frases vão para a empresa dela."
+    "message": "As correções são feitas neste computador e nada do que você digita é enviado. Se quiser também gramática e pontuação, dá para conectar uma IA no botão do Quindim; só aí as frases vão para a empresa dela. No máximo duas vezes por dia, o Quindim pergunta ao GitHub se há versão nova; dá para desligar isso nas configurações avançadas."
+  },
+  "popup_update": {
+    "message": "Versão $1 disponível"
+  },
+  "popup_update_how": {
+    "message": "Como atualizar"
+  },
+  "update_title": {
+    "message": "A versão $1 está disponível"
+  },
+  "update_now": {
+    "message": "Você usa a $1. Atualizar leva um minuto e mantém os seus ajustes."
+  },
+  "update_step_download": {
+    "message": "Baixe a versão nova."
+  },
+  "update_download": {
+    "message": "Baixar o Quindim $1"
+  },
+  "update_step_replace": {
+    "message": "Descompacte e copie tudo para a pasta do Quindim, substituindo os arquivos que estão lá."
+  },
+  "update_step_folder": {
+    "message": "Não lembra qual é a pasta? O navegador mostra na página do Quindim, na linha que diz de onde ele foi carregado."
+  },
+  "update_show_folder": {
+    "message": "Ver a pasta"
+  },
+  "update_step_reload": {
+    "message": "Com os arquivos no lugar, recarregue o Quindim."
+  },
+  "update_step_confirm": {
+    "message": "Esta aba fecha e outra abre confirmando. Se nenhuma abrir, use a seta de recarregar na página do Quindim no navegador."
+  },
+  "update_reload": {
+    "message": "Recarregar o Quindim"
+  },
+  "update_notes": {
+    "message": "O que mudou"
+  },
+  "update_done": {
+    "message": "O Quindim agora está na versão $1"
+  },
+  "update_done_text": {
+    "message": "Recarregue as abas que já estavam abertas para ela começar nelas."
+  },
+  "update_same": {
+    "message": "A pasta ainda tem a versão $1"
+  },
+  "update_same_text": {
+    "message": "Os arquivos novos não estão na pasta que o navegador usa. Confira o segundo passo e recarregue de novo."
+  },
+  "advanced_updates": {
+    "message": "Avisar quando houver versão nova"
+  },
+  "advanced_updates_hint": {
+    "message": "Pergunta ao GitHub qual é a última versão, no máximo duas vezes por dia. Nada seu é enviado."
   }
 }

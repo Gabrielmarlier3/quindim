@@ -1,8 +1,9 @@
 import { button, element, icon, icons } from "../shared/dom";
 import { credits } from "../shared/credits";
-import { policyPage, releasePage, sourcePage } from "../shared/helper";
+import { extensionPackage, policyPage, releasePage, sourcePage } from "../shared/helper";
 import { counted, localizePage, t } from "../shared/i18n";
 import { connectionOf, loadSettings, pauseLimits, pauseOf, saveSettings } from "../shared/settings";
+import { available, fromFolder, noteSeen, reloadFromFolder, running } from "../shared/update";
 
 const keys = document.getElementById("keys") as HTMLElement;
 const changeShortcut = document.getElementById("change-shortcut") as HTMLButtonElement;
@@ -14,6 +15,8 @@ const siteCount = document.getElementById("site-count") as HTMLElement;
 const noSites = document.getElementById("no-sites") as HTMLElement;
 const pause = document.getElementById("pause") as HTMLInputElement;
 const pauseValue = document.getElementById("pause-value") as HTMLElement;
+const update = document.getElementById("update") as HTMLElement;
+const updates = document.getElementById("updates") as HTMLButtonElement;
 const seconds = new Intl.NumberFormat(chrome.i18n.getUILanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function secondsOf(ms: number): string {
@@ -87,6 +90,33 @@ async function showLists(): Promise<void> {
   );
 }
 
+// Shows how to update when there is a newer version, and the switch of the notice for who it serves.
+async function showUpdate(): Promise<void> {
+  const version = await available();
+  update.hidden = version === null;
+  updates.setAttribute("aria-checked", String((await loadSettings()).updates));
+  (document.getElementById("updates-row") as HTMLElement).hidden = !(await fromFolder());
+  if (version === null) return;
+  (document.getElementById("update-title") as HTMLElement).textContent = t("update_title", version);
+  (document.getElementById("update-now") as HTMLElement).textContent = t("update_now", running());
+  (document.getElementById("update-download") as HTMLElement).textContent = t("update_download", version);
+  await noteSeen(version);
+}
+
+// Tells how the reload asked for in this page went.
+function showOutcome(): void {
+  const how = location.hash.slice(1);
+  if (how !== "updated" && how !== "same") return;
+  const done = how === "updated";
+  const circle = document.getElementById("outcome-icon") as HTMLElement;
+  circle.classList.add(done ? "good" : "bad");
+  circle.append(icon(done ? icons.check : icons.notice, 17, 2.3));
+  (document.getElementById("outcome-title") as HTMLElement).textContent = t(done ? "update_done" : "update_same", running());
+  (document.getElementById("outcome-text") as HTMLElement).textContent = t(done ? "update_done_text" : "update_same_text");
+  (document.getElementById("outcome") as HTMLElement).hidden = false;
+  history.replaceState(null, "", location.pathname);
+}
+
 pause.min = String(pauseLimits.min / 1000);
 pause.max = String(pauseLimits.max / 1000);
 pause.step = String(pauseLimits.step / 1000);
@@ -97,15 +127,20 @@ pause.addEventListener("input", () => {
 });
 pause.addEventListener("change", () => void saveSettings({ typingPause: pauseOf(Number(pause.value) * 1000) }));
 
+updates.addEventListener("click", () => void saveSettings({ updates: updates.getAttribute("aria-checked") !== "true" }));
+(document.getElementById("update-folder") as HTMLButtonElement).addEventListener("click", () => void chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }));
+(document.getElementById("update-reload") as HTMLButtonElement).addEventListener("click", () => void reloadFromFolder());
+
 changeShortcut.addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes.dictionary || changes.disabledSites)) void showLists();
   if (area === "local" && (changes.connection || changes.serverUrl)) void showPause();
+  if (area === "local" && (changes.updates || changes.updateLatest)) void showUpdate();
 });
 
 localizePage();
-const version = chrome.runtime.getManifest().version;
+const version = running();
 (document.getElementById("version") as HTMLElement).textContent = version;
 (document.getElementById("about") as HTMLElement).textContent = t("advanced_version", version);
 (document.getElementById("source") as HTMLAnchorElement).href = sourcePage;
@@ -121,6 +156,10 @@ const version = chrome.runtime.getManifest().version;
   }),
 );
 (document.getElementById("installers") as HTMLAnchorElement).href = releasePage;
+(document.getElementById("update-notes") as HTMLAnchorElement).href = releasePage;
+(document.getElementById("update-download") as HTMLAnchorElement).href = extensionPackage;
+showOutcome();
+void showUpdate();
 void showShortcut();
 void showPause();
 void showLists();

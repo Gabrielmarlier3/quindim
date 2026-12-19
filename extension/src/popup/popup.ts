@@ -3,6 +3,7 @@ import { backendNames, chosen, downloads, experimental, localOf, signInCommands,
 import { localizePage, t } from "../shared/i18n";
 import { connectionOf, describe, loadSettings, saveSettings, type Settings } from "../shared/settings";
 import type { BackendState, CheckResponse, Connection, Status } from "../shared/types";
+import { available, noteSeen } from "../shared/update";
 
 const enabledSwitch = document.getElementById("enabled") as HTMLButtonElement;
 const siteRow = document.getElementById("site-row") as HTMLElement;
@@ -12,6 +13,9 @@ const autoFixSwitch = document.getElementById("auto-fix") as HTMLButtonElement;
 const autoFixRow = document.getElementById("auto-fix-row") as HTMLElement;
 const reload = document.getElementById("reload") as HTMLElement;
 const reloadTab = document.getElementById("reload-tab") as HTMLButtonElement;
+const update = document.getElementById("update") as HTMLElement;
+const updateText = document.getElementById("update-text") as HTMLElement;
+const updateHow = document.getElementById("update-how") as HTMLButtonElement;
 const tagline = document.getElementById("tagline") as HTMLElement;
 const withoutAi = document.getElementById("without-ai") as HTMLElement;
 const withAi = document.getElementById("with-ai") as HTMLElement;
@@ -299,6 +303,14 @@ async function showReload(): Promise<void> {
   reload.hidden = await chrome.tabs.sendMessage(tabId, { type: "ping" }).then(() => true, () => false);
 }
 
+async function showUpdate(): Promise<void> {
+  const version = await available();
+  update.hidden = version === null;
+  if (version === null) return;
+  updateText.textContent = t("popup_update", version);
+  await noteSeen(version);
+}
+
 enabledSwitch.addEventListener("click", () => {
   settings.enabled = !settings.enabled;
   void saveSettings({ enabled: settings.enabled });
@@ -324,6 +336,10 @@ autoFixSwitch.addEventListener("click", () => {
 
 reloadTab.addEventListener("click", () => {
   if (tabId !== undefined) void chrome.tabs.reload(tabId).then(() => window.close());
+});
+
+updateHow.addEventListener("click", () => {
+  void chrome.tabs.create({ url: "options.html#update" }).then(() => window.close());
 });
 
 connect.addEventListener("click", () => {
@@ -402,6 +418,7 @@ async function start(): Promise<void> {
   showSwitches();
   showConnection();
   void showReload();
+  void showUpdate();
 }
 
 void start();

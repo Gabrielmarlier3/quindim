@@ -2,8 +2,9 @@ import type { Issue } from "../shared/types";
 import type { Edit } from "./edits";
 import { afterApply, splitSentences } from "./paragraphs";
 
-// Keeps what edits of a text leave in each sentence already checked, so the new sentence is known without asking again.
-export function learn(results: Map<string, Issue[]>, text: string, edits: Edit[]): void {
+// Keeps what edits of a text leave in each sentence already checked, so the new sentence is known without asking again, and returns the new sentences.
+export function learn(results: Map<string, Issue[]>, text: string, edits: Edit[]): string[] {
+  const learned: string[] = [];
   for (const unit of splitSentences(text)) {
     const known = results.get(unit.text);
     const local = edits.filter((edit) => edit.at >= unit.start && edit.until <= unit.start + unit.text.length);
@@ -14,5 +15,7 @@ export function learn(results: Map<string, Issue[]>, text: string, edits: Edit[]
       now = afterApply(now.line, now.issues, applied);
     }
     results.set(now.line, now.issues);
+    learned.push(now.line);
   }
+  return learned;
 }

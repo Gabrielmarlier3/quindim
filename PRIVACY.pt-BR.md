@@ -16,13 +16,17 @@ O Quindim também corrige gramática e pontuação com uma IA que você já assi
 - Um ajudante no seu computador, ou o seu servidor, guarda as correções encontradas com uma impressão digital de cada frase, nunca a frase. Uma frase sem uso por 90 dias é esquecida.
 - *Usar sem IA*, no mesmo botão, interrompe na hora.
 
+## Procurar versão nova
+
+Quando você instala o Quindim pelo GitHub, o navegador não o atualiza. Por isso ele pergunta ao GitHub o número da última versão, no máximo duas vezes por dia. O pedido não leva nada seu nem do que você digita; o GitHub vê o seu endereço de internet, como em qualquer página que você abre lá. *Avisar quando houver versão nova*, nas configurações avançadas, desliga isso. Quem instala por uma loja de extensões nunca faz essa consulta.
+
 ## O que nunca é lido
 
 Campos de senha, e-mail, número, telefone, endereço de site, cartão e código de uso único, campos só de leitura e editores de código.
 
 ## O que fica guardado no seu computador
 
-Os seus ajustes, as palavras que você mandou ignorar sempre, os sites em que desligou o Quindim e, se conectou um servidor, o endereço e a chave de acesso dele. Ficam no espaço da extensão no navegador e somem quando você a remove.
+Os seus ajustes, as palavras que você mandou ignorar sempre, os sites em que desligou o Quindim e, se conectou um servidor, o endereço e a chave de acesso dele, além do número da última versão que ele conhece. Ficam no espaço da extensão no navegador e somem quando você a remove.
 
 ## O que o Quindim não faz
 

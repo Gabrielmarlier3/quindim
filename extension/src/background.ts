@@ -5,10 +5,13 @@ import { postCheck, postForget } from "./shared/api";
 import { chosen } from "./shared/helper";
 import { connectionOf, loadSettings, saveSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
+import { kept, lookForUpdate, reloaded, unseen } from "./shared/update";
 
 const checks = new Checks(chrome.storage.session);
 const controllers = new Map<string, AbortController>();
 const counts = new Map<number, Map<number, number>>();
+const countColor = "#e5484d";
+const noticeColor = "#0b63c4";
 
 async function report(response: CheckResponse): Promise<CheckResponse> {
   if (!response.ok && response.error === "aborted") return response;
@@ -100,8 +103,19 @@ async function showCount(tabId: number, frameId: number, count: number): Promise
   frames.set(frameId, count);
   counts.set(tabId, frames);
   const total = [...frames.values()].reduce((sum, n) => sum + n, 0);
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: "#e5484d" });
-  await chrome.action.setBadgeText({ tabId, text: total > 0 ? String(total) : "" });
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: total > 0 ? countColor : noticeColor });
+  await chrome.action.setBadgeText(total > 0 ? { tabId, text: String(total) } : { tabId });
+}
+
+// Puts an arrow on the button, on the tabs with no count, while there is a new version the person has not seen.
+async function showNotice(): Promise<void> {
+  await chrome.action.setBadgeBackgroundColor({ color: noticeColor });
+  await chrome.action.setBadgeText({ text: (await unseen()) ? "↑" : "" });
+}
+
+// Looks for a new version when it is time to; without an answer, it tries again later and says nothing.
+function look(): void {
+  void lookForUpdate().catch(() => undefined);
 }
 
 // The keys that open the list, as the browser shows them, or "" when the person removed the shortcut.
@@ -117,7 +131,7 @@ const cameWithHelper = () => chrome.permissions.contains({ permissions: ["native
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason !== "install") return;
   void Promise.all([chrome.storage.local.get(), cameWithHelper()]).then(async ([stored, helper]) => {
-    if (Object.keys(stored).length > 0 || helper) return;
+    if (Object.keys(stored).some((key) => !(kept as readonly string[]).includes(key)) || helper) return;
     await saveSettings({ autoFix: true, connection: "none" });
     await chrome.tabs.create({ url: "welcome.html" });
   });
@@ -130,6 +144,17 @@ void chrome.storage.local.remove("declined");
 void loadSettings().then(async ({ connection, serverUrl }) => {
   if (!connection && !serverUrl && (await cameWithHelper())) await saveSettings({ connection: "local" });
 });
+
+// Says how the update went to who asked for the reload.
+void reloaded().then((how) => {
+  if (how) void chrome.tabs.create({ url: `options.html#${how}` });
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.updateLatest || changes.updateSeen || changes.updates)) void showNotice();
+});
+void showNotice();
+look();
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "open-list" && tab?.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "open-list" }).catch(() => undefined);
@@ -163,6 +188,7 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
     return true;
   }
   if (message.type === "shortcut") {
+    look();
     void shortcut().then(sendResponse, () => sendResponse(""));
     return true;
   }

@@ -4,6 +4,7 @@ import type { BackendState, CheckError, Connection, HelperStatus, Status } from 
 
 export const sourcePage = "https://github.com/Gabrielmarlier3/quindim";
 export const releasePage = `${sourcePage}/releases/latest`;
+export const extensionPackage = `${releasePage}/download/quindim-extension.zip`;
 
 // The privacy policy in the language of the browser.
 export function policyPage(): string {

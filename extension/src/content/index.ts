@@ -31,6 +31,7 @@ interface FieldState {
   el: Field;
   memory: Memory;
   results: Map<string, Issue[]>;
+  again: Set<string>;
   inflight: Map<string, Set<string>>;
   timer: ReturnType<typeof setTimeout> | undefined;
   lastInput: number;
@@ -93,7 +94,7 @@ function stateOf(el: Field): FieldState {
   const known = states.get(el);
   if (known) return known;
   const state: FieldState = {
-    el, memory: new Memory(""), results: new Map(), inflight: new Map(), timer: undefined, lastInput: 0,
+    el, memory: new Memory(""), results: new Map(), again: new Set(), inflight: new Map(), timer: undefined, lastInput: 0,
     error: null, errorSetup: 0, resetsAt: undefined, model: null, marks: [], clipping: [],
     badge: { kind: "count", count: 0 }, cleanUntil: 0, fixMarks: [], fixTimer: undefined, asking: false, askAgain: false, refused: "", caret: null,
   };
@@ -170,7 +171,8 @@ async function runCheck(state: FieldState): Promise<void> {
     schedule(state, busyRetry);
     return;
   }
-  const known = (line: string) => state.results.has(line) || [...state.inflight.values()].some((sent) => sent.has(line));
+  for (const line of state.again) if (!present.has(line)) state.again.delete(line);
+  const known = (line: string) => (state.results.has(line) && !state.again.has(line)) || [...state.inflight.values()].some((sent) => sent.has(line));
   const caret = caretOf(state);
   const waited = Date.now() - state.lastInput;
   const open = waited < typingPause ? openUnit(lines, caret) : null;
@@ -191,7 +193,10 @@ async function runCheck(state: FieldState): Promise<void> {
   const response = await send<CheckResponse>({ type: "check", requestId: id, paragraphs: picked });
   state.inflight.delete(id);
   if (response?.ok) {
-    picked.forEach((line, i) => state.results.set(line, (response.paragraphs[i] ?? []).map(narrow)));
+    picked.forEach((line, i) => {
+      state.results.set(line, (response.paragraphs[i] ?? []).map(narrow));
+      state.again.delete(line);
+    });
     state.error = null;
     prune(state, present);
     schedule(state, 100);
@@ -369,7 +374,8 @@ async function write(state: FieldState, edits: Edit[], note: (edit: Edit) => voi
         comeBack();
         break;
       }
-      learn(state.results, state.memory.text, [edit]);
+      const learned = learn(state.results, state.memory.text, [edit]);
+      if (basic) for (const line of learned) state.again.add(line);
       note(edit);
       done.push(edit);
       comeBack();
@@ -388,6 +394,7 @@ async function write(state: FieldState, edits: Edit[], note: (edit: Edit) => voi
   if (scrollX !== page.x || scrollY !== page.y) scrollTo(page.x, page.y);
   look(state, {});
   requestRender();
+  if (state.again.size > 0) schedule(state, sentencePause);
   if (autoFixOn && state.lastInput > asked) void quickFix(state);
   return done.length === edits.length;
 }

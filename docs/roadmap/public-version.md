@@ -1,6 +1,6 @@
 # The public version
 
-An extension that fixes Portuguese and English as you type, works offline and sends nothing anywhere.
+An extension that fixes Portuguese and English as you type, works offline and sends nothing you type anywhere.
 
 ## Decided
 
@@ -15,6 +15,7 @@ An extension that fixes Portuguese and English as you type, works offline and se
 - Automatic fixes of accents and typos in both languages, with undo, made inside the extension with no helper, server or network.
 - Options for a word that is in no list.
 - Names, acronyms, real words and text in other languages left alone, and a list of words never written without asking.
+- A notice of new versions, for who installs from GitHub.
 - A welcome page to try it, a popup that makes sense without an AI, credits and a [privacy policy](../../PRIVACY.md).
 - The [store package](../store/README.md): texts, images and the answers of its forms.
 

@@ -16,13 +16,17 @@ Quindim can also check grammar and punctuation with an AI that you already pay f
 - A helper on your computer, or your server, keeps the fixes it found under a fingerprint of each sentence, never the sentence. A sentence unused for 90 days is forgotten.
 - *Use without AI*, in the same button, stops it at once.
 
+## Looking for a new version
+
+When you installed Quindim from GitHub, the browser does not update it, so Quindim asks GitHub for the number of its latest version, twice a day at most. The request carries nothing of yours and nothing you type; GitHub sees your internet address, as with any page you open there. *Tell me when there is a new version*, in the advanced settings, turns it off. An install from a browser store never asks.
+
 ## What is never read
 
 Password, e-mail, number, phone, address, card and one-time-code fields, read-only fields and code editors.
 
 ## What is kept on your computer
 
-Your settings, the words you chose to always ignore, the sites where you turned Quindim off and, if you connected a server, its address and access key. They stay in the browser's storage for the extension and go away when you remove it.
+Your settings, the words you chose to always ignore, the sites where you turned Quindim off and, if you connected a server, its address and access key, plus the latest version it knows of. They stay in the browser's storage for the extension and go away when you remove it.
 
 ## What Quindim does not do
 

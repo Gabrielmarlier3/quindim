@@ -7,13 +7,14 @@ export interface Settings {
   dictionary: string[];
   typingPause: number;
   autoFix: boolean;
+  updates: boolean;
   backend: string;
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, backend: "", connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, updates: true, backend: "", connection: "", serverUrl: "", accessKey: "" };
 
 export const pauseLimits = { min: 300, max: 3000, step: 100 };
 

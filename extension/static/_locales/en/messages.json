@@ -588,6 +588,63 @@
     "message": "Your text stays here"
   },
   "welcome_privacy_text": {
-    "message": "The fixes are made on this computer and nothing you type is sent anywhere. If you want grammar and punctuation too, you can connect an AI in the Quindim button; only then do sentences go to its company."
+    "message": "The fixes are made on this computer and nothing you type is sent anywhere. If you want grammar and punctuation too, you can connect an AI in the Quindim button; only then do sentences go to its company. Twice a day at most, Quindim asks GitHub whether there is a new version; you can turn that off in the advanced settings."
+  },
+  "popup_update": {
+    "message": "Version $1 is available."
+  },
+  "popup_update_how": {
+    "message": "How to update"
+  },
+  "update_title": {
+    "message": "Version $1 is available"
+  },
+  "update_now": {
+    "message": "You have $1. Updating takes a minute and keeps your settings."
+  },
+  "update_step_download": {
+    "message": "Download the new version."
+  },
+  "update_download": {
+    "message": "Download Quindim $1"
+  },
+  "update_step_replace": {
+    "message": "Unzip it and copy everything into the Quindim folder, replacing the files that are there."
+  },
+  "update_step_folder": {
+    "message": "Not sure which folder? The browser shows it on the Quindim page, in the line that says where it was loaded from."
+  },
+  "update_show_folder": {
+    "message": "Show the folder"
+  },
+  "update_step_reload": {
+    "message": "Once the files are in place, reload Quindim."
+  },
+  "update_step_confirm": {
+    "message": "This tab closes and another opens to confirm it. If none does, use the reload arrow on the Quindim page of the browser."
+  },
+  "update_reload": {
+    "message": "Reload Quindim"
+  },
+  "update_notes": {
+    "message": "What changed"
+  },
+  "update_done": {
+    "message": "Quindim is now on version $1"
+  },
+  "update_done_text": {
+    "message": "Reload the tabs that were already open for it to start there."
+  },
+  "update_same": {
+    "message": "The folder still has version $1"
+  },
+  "update_same_text": {
+    "message": "The new files are not in the folder the browser uses. Check the second step and reload again."
+  },
+  "advanced_updates": {
+    "message": "Tell me when there is a new version"
+  },
+  "advanced_updates_hint": {
+    "message": "Asks GitHub for the latest version, twice a day at most. Nothing of yours is sent."
   }
 }

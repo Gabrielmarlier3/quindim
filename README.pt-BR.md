@@ -29,7 +29,13 @@ Funciona no Chrome, Edge, Brave e Vivaldi, no Windows, no Linux e no Mac. Ele ai
 
    <img src="docs/images/pt-BR/pin.png" width="370" alt="O menu de extensões, com o alfinete ao lado do Quindim destacado">
 
-Pronto. Abre uma página para você experimentar. Recarregue as abas que já estavam abertas.
+Pronto. Abre uma página para você experimentar. Recarregue as abas que já estavam abertas e deixe o **Modo do desenvolvedor** ligado: sem ele, o navegador desliga o Quindim.
+
+## Atualizar
+
+Quando sai uma versão nova, o botão do Quindim ganha uma setinha azul e avisa. **Como atualizar** abre três passos: baixar, trocar os arquivos da pasta e recarregar. Os seus ajustes ficam.
+
+<p align="center"><img src="docs/images/pt-BR/update.png" width="640" alt="Os três passos para atualizar: baixar a versão nova, copiar para a pasta do Quindim e recarregar o Quindim"></p>
 
 ## Como usar
 
@@ -118,7 +124,7 @@ O app também pode ser o corretor ortográfico do celular e corrigir um trecho s
 
 **Custa alguma coisa?** Não. Com uma IA, ele usa a sua assinatura, como a ferramenta da própria IA, e conta nos mesmos limites de uso. O Quindim se recusa a fazer uma conferência que cobraria uma chave de API ou créditos que você comprou.
 
-**O que ele envia?** Sem IA, nada. Com uma, as frases que você escreve em campos de texto, para a empresa da IA escolhida, pela ferramenta dela no seu computador. Ele nunca lê campos de senha, cartão, e-mail ou número, e dá para desligar por site. [Política de privacidade](PRIVACY.pt-BR.md).
+**O que ele envia?** Sem IA, nada do que você digita. No máximo duas vezes por dia ele pergunta ao GitHub se há versão nova, e dá para desligar isso nas configurações avançadas. Com uma IA, ele envia as frases que você escreve em campos de texto, para a empresa da IA escolhida, pela ferramenta dela no seu computador. Ele nunca lê campos de senha, cartão, e-mail ou número, e dá para desligar por site. [Política de privacidade](PRIVACY.pt-BR.md).
 
 **Ele guarda o meu texto?** Não. Com uma IA, para responder frases repetidas mais rápido, ele guarda uma impressão digital de cada uma e as correções encontradas, nunca a frase.
 

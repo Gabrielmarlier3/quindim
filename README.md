@@ -29,7 +29,13 @@ It works in Chrome, Edge, Brave and Vivaldi, on Windows, Linux and Mac. It isn't
 
    <img src="docs/images/en/pin.png" width="370" alt="The extensions menu, with the pin next to Quindim highlighted">
 
-That's it. A page opens for you to try it. Reload the tabs you already had open.
+That's it. A page opens for you to try it. Reload the tabs you already had open, and leave **Developer mode** on: without it the browser turns Quindim off.
+
+## Updating
+
+When a new version comes out, the Quindim button gets a blue arrow and says so. **How to update** opens three steps: download, replace the files in the folder, reload. Your settings stay.
+
+<p align="center"><img src="docs/images/en/update.png" width="640" alt="The three steps to update: download the new version, copy it into the Quindim folder and reload Quindim"></p>
 
 ## Using it
 
@@ -118,7 +124,7 @@ The app can also be the phone's spell checker and fix a selected passage from th
 
 **Does it cost anything?** No. With an AI, it runs on your plan, like the AI's own tool does, and counts toward the same usage limits. Quindim refuses to run a check that would bill an API key or credits you bought.
 
-**What does it send?** Without an AI, nothing. With one, the sentences you write in text fields, to the company of the AI you picked, through its tool on your computer. It never reads password, card, e-mail or number fields, and you can turn it off per site. [Privacy policy](PRIVACY.md).
+**What does it send?** Without an AI, nothing you type. Twice a day at most it asks GitHub whether there is a new version, which you can turn off in the advanced settings. With an AI, it sends the sentences you write in text fields, to the company of the AI you picked, through its tool on your computer. It never reads password, card, e-mail or number fields, and you can turn it off per site. [Privacy policy](PRIVACY.md).
 
 **Does it keep my text?** No. With an AI, to answer repeated sentences faster it keeps a fingerprint of each one and the fixes found, never the sentence itself.
 

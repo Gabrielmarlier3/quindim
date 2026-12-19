@@ -18,6 +18,22 @@
     <span class="pill" id="version"></span>
   </header>
 
+  <section class="panel outcome" id="outcome" role="status" hidden>
+    <span class="icon-circle" id="outcome-icon" aria-hidden="true"></span>
+    <div><h2 id="outcome-title"></h2><p id="outcome-text"></p></div>
+  </section>
+
+  <section class="panel" id="update" hidden>
+    <h2 id="update-title"></h2>
+    <p id="update-now"></p>
+    <ol class="tasks">
+      <li><span data-i18n="update_step_download"></span><a class="btn primary big" id="update-download"></a></li>
+      <li><span><span data-i18n="update_step_replace"></span> <span class="muted" data-i18n="update_step_folder"></span></span><button type="button" class="btn big" id="update-folder" data-i18n="update_show_folder"></button></li>
+      <li><span><span data-i18n="update_step_reload"></span> <span class="muted" data-i18n="update_step_confirm"></span></span><button type="button" class="btn big" id="update-reload" data-i18n="update_reload"></button></li>
+    </ol>
+    <p class="links"><a id="update-notes" target="_blank" data-i18n="update_notes"></a></p>
+  </section>
+
   <section class="panel">
     <h2 data-i18n="advanced_shortcut"></h2>
     <p data-i18n="advanced_shortcut_hint"></p>
@@ -53,6 +69,10 @@
     <h2 data-i18n="advanced_about"></h2>
     <p id="about"></p>
     <p data-i18n="advanced_privacy"></p>
+    <div class="switch-row" id="updates-row" hidden>
+      <span class="label"><span data-i18n="advanced_updates"></span><span class="small" data-i18n="advanced_updates_hint"></span></span>
+      <button type="button" class="switch" role="switch" id="updates" aria-checked="true" data-i18n-label="advanced_updates"></button>
+    </div>
     <p class="links"><a id="privacy" target="_blank" data-i18n="advanced_policy"></a><a id="source" target="_blank" data-i18n="advanced_source"></a><a id="installers" target="_blank" data-i18n="advanced_installers"></a></p>
   </section>
 

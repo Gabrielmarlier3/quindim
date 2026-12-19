@@ -8,7 +8,7 @@ LDFLAGS := -X main.version=$(VERSION)
 export GOMAXPROCS := $(HALF)
 export GOTOOLCHAIN := local
 
-.PHONY: dist windows linux extension script sums clean
+.PHONY: dist windows linux extension store script sums clean
 
 dist: clean windows linux extension script sums
 
@@ -37,7 +37,13 @@ linux:
 extension:
 	mkdir -p $(OUT)
 	cd extension && PROOFREADER_VERSION=$(VERSION) node build.mjs
-	cd extension/dist && zip -qr ../../$(OUT)/quindim-extension.zip .
+	cd extension/dist && zip -qr9 ../../$(OUT)/quindim-extension.zip .
+
+store:
+	mkdir -p dist/store
+	cd extension && PROOFREADER_VERSION=$(VERSION) node build.mjs
+	cd extension/dist && node -e "const fs = require('fs'), m = JSON.parse(fs.readFileSync('manifest.json')); delete m.key; fs.writeFileSync('manifest.json', JSON.stringify(m, null, 2))"
+	rm -f dist/store/quindim-store.zip && cd extension/dist && zip -qr9 ../../dist/store/quindim-store.zip .
 
 script:
 	mkdir -p $(OUT)

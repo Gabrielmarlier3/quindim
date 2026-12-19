@@ -1,0 +1,41 @@
+# Política de privacidade
+
+[English](PRIVACY.md) · **Português**
+
+É assim que a extensão Quindim trata o que você digita.
+
+## Sem IA
+
+É como o Quindim vem. Ele lê o texto do campo em que você está digitando para achar palavras erradas, no seu computador, com listas de palavras que vêm com a extensão. Nada do que você digita é enviado, e nada disso fica guardado.
+
+## Com uma IA que você conecta
+
+O Quindim também corrige gramática e pontuação com uma IA que você já assina. Isso fica desligado até você conectar uma no botão do Quindim, onde um aviso diz o que muda. A partir daí:
+
+- As frases que você digita em campos de texto vão para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta da própria empresa no seu computador, ou para o servidor cujo endereço você digitou. Valem os termos que você tem com essa empresa ou com quem cuida desse servidor.
+- Um ajudante no seu computador, ou o seu servidor, guarda as correções encontradas com uma impressão digital de cada frase, nunca a frase. Uma frase sem uso por 90 dias é esquecida.
+- *Usar sem IA*, no mesmo botão, interrompe na hora.
+
+## O que nunca é lido
+
+Campos de senha, e-mail, número, telefone, endereço de site, cartão e código de uso único, campos só de leitura e editores de código.
+
+## O que fica guardado no seu computador
+
+Os seus ajustes, as palavras que você mandou ignorar, as palavras cuja correção você recusou, os sites em que desligou o Quindim e, se conectou um servidor, o endereço e a chave de acesso dele. Ficam no espaço da extensão no navegador e somem quando você a remove.
+
+## O que o Quindim não faz
+
+Não tem conta, anúncio, medição de uso nem servidor próprio. Quem faz o Quindim não recebe nada seu. Nada é vendido nem entregue a ninguém.
+
+## Permissões
+
+- **Ler e alterar as páginas que você visita:** para sublinhar e corrigir palavras nos campos em que você digita.
+- **Armazenamento:** para guardar os ajustes acima.
+- **Aba ativa:** para mostrar, no botão do Quindim, o site em que você está e a chave dele.
+- **Falar com um programa do seu computador:** pedida só quando você conecta uma IA deste computador.
+- **Acesso a um endereço:** pedido só quando você conecta um servidor, e só para o endereço dele.
+
+## Dúvidas
+
+Abra uma questão em https://github.com/Gabrielmarlier3/quindim/issues. Uma mudança nesta política é feita neste arquivo, que tem o histórico público.

@@ -4,7 +4,7 @@ import (
 	"iter"
 	"testing"
 
-	"proofreader/internal/memory"
+	"proofreader/internal/words"
 )
 
 func accepting(known ...string) checker {
@@ -54,10 +54,10 @@ func TestRealWordsASlipAwayAreProtected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("frequent: %v", err)
 	}
-	if len(known) != 5 || known["comprimento"] != memory.Uses(memory.Quarters(50000)) {
+	if len(known) != 5 || known["comprimento"] != words.Uses(words.Quarters(50000)) {
 		t.Fatalf("known %v", known)
 	}
-	protected, err := protect(known, counts, pt, accepting("COMPRIMETNO"), 2, []string{"Situasão"})
+	protected, err := protect(known, counts, nil, pt, accepting("COMPRIMETNO"), 2, []string{"Situasão"})
 	if err != nil {
 		t.Fatalf("protect: %v", err)
 	}

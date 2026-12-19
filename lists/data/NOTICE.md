@@ -1,6 +1,6 @@
 # Data in this folder
 
-`go run ./cmd/gendict` builds `dictionary.tsv.gz` and `words.gz`; `never.txt` is kept by hand. They are data under their own licenses, not under the MIT license of the code. `words.gz` holds the frequent Portuguese words with how often they are used, and the rarer words and names that could be taken for a typo of one of them.
+`go run ./cmd/gendict` builds `dictionary.pack` and `words.pack`, gzip files under a name that Android does not unpack; `never.txt` is kept by hand. They are data under their own licenses, not under the MIT license of the code, and go inside the extension and the Android app. `words.pack` holds the frequent Portuguese words with how often they are used, and the rarer words and names that could be taken for a typo of one of them.
 
 | Part | Source | License |
 |---|---|---|
@@ -22,4 +22,5 @@ for list in names.txt non_accented_names.txt accented_names.txt; do
 done > names.txt
 curl -fL https://raw.githubusercontent.com/languagetool-org/languagetool/master/languagetool-language-modules/pt/src/main/resources/org/languagetool/resource/pt/{ignore,spelling}.txt | grep -v '^#' >> names.txt
 go run ./cmd/gendict -freq pt_br_full.txt -english /usr/share/dict/american-english -codespell codespell.txt -names names.txt
+go run ./cmd/gencases
 ```

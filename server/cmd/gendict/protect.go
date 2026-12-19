@@ -9,7 +9,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"proofreader/internal/memory"
+	"proofreader/internal/words"
 )
 
 const fewestUses = 20
@@ -22,14 +22,14 @@ var nasal = []struct{ bare, written string }{{"ao", "ão"}, {"aos", "ãos"}, {"o
 
 // frequent returns the Portuguese words used often enough to be told apart from a typo, with their counts rounded as the server reads them.
 func frequent(counts map[string]int, pt checker) (map[string]int, error) {
-	var words []string
+	var often []string
 	for word, count := range counts {
 		if count >= fewestUses && letters(word) && utf8.RuneCountInString(word) > 1 {
-			words = append(words, word)
+			often = append(often, word)
 		}
 	}
 	real, err := pt(func(yield func(string) bool) {
-		for _, word := range words {
+		for _, word := range often {
 			if !yield(title(word)) {
 				return
 			}
@@ -39,21 +39,21 @@ func frequent(counts map[string]int, pt checker) (map[string]int, error) {
 		return nil, err
 	}
 	known := map[string]int{}
-	for _, word := range words {
+	for _, word := range often {
 		if real[title(word)] {
-			known[word] = memory.Uses(memory.Quarters(counts[word]))
+			known[word] = words.Uses(words.Quarters(counts[word]))
 		}
 	}
 	return known, nil
 }
 
 // protect returns the words the server would take for a slip in a frequent one though they are words of their own: those of a dictionary, those of the lists given and those used too often for a slip.
-func protect(known, counts map[string]int, pt, en checker, jobs int, lists ...[]string) (map[string]bool, error) {
-	fixer := memory.NewFixer(known, nil)
+func protect(known, counts map[string]int, never map[string]bool, pt, en checker, jobs int, lists ...[]string) (map[string]bool, error) {
+	fixer := words.NewFixer(known, nil, never)
 	slips := map[string]bool{}
 	for word, count := range known {
-		if count >= memory.CommonEnough {
-			memory.Slips(word, func(typed string) { slips[typed] = true })
+		if count >= words.CommonEnough {
+			words.Slips(word, func(typed string) { slips[typed] = true })
 		}
 	}
 	typos := slices.Collect(maps.Keys(slips))
@@ -95,16 +95,16 @@ func protect(known, counts map[string]int, pt, en checker, jobs int, lists ...[]
 
 // ownWord says whether a word is used too much, next to the one it looks like, to be a slip in it.
 func ownWord(word, fix string, counts map[string]int) bool {
-	return counts[word]*memory.Rarer > counts[fix]
+	return counts[word]*words.Rarer > counts[fix]
 }
 
 // every calls do with each word, in as many goroutines as jobs.
-func every(words []string, jobs int, do func(string)) {
+func every(all []string, jobs int, do func(string)) {
 	var group sync.WaitGroup
 	for job := range jobs {
 		group.Go(func() {
-			for i := job; i < len(words); i += jobs {
-				do(words[i])
+			for i := job; i < len(all); i += jobs {
+				do(all[i])
 			}
 		})
 	}
@@ -112,15 +112,15 @@ func every(words []string, jobs int, do func(string)) {
 }
 
 // split asks a dictionary about the spellings of each word, a share of the words in each of so many processes, and adds to real those it takes, in capitals so that names and acronyms are taken too.
-func split(check checker, words []string, spellings func(string) iter.Seq[string], jobs int, real map[string]bool) error {
+func split(check checker, typos []string, spellings func(string) iter.Seq[string], jobs int, real map[string]bool) error {
 	var group sync.WaitGroup
 	var mu sync.Mutex
 	var failed error
 	for job := range jobs {
 		group.Go(func() {
 			accepted, err := check(func(yield func(string) bool) {
-				for i := job; i < len(words); i += jobs {
-					for spelling := range spellings(words[i]) {
+				for i := job; i < len(typos); i += jobs {
+					for spelling := range spellings(typos[i]) {
 						if !yield(strings.ToUpper(spelling)) {
 							return
 						}

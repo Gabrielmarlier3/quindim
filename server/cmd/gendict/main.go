@@ -20,15 +20,15 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"proofreader/internal/memory"
+	"proofreader/internal/words"
 )
 
 const dictionaryWords = 50_000
 
 type sources struct {
-	freq, english, codespell, names, stems string
-	pt, en                                 checker
-	jobs                                   int
+	freq, english, codespell, names, stems, never string
+	pt, en                                        checker
+	jobs                                          int
 }
 
 func main() {
@@ -41,12 +41,13 @@ func main() {
 	hunspell := flag.String("hunspell", "hunspell", "hunspell binary")
 	pt := flag.String("pt", "/usr/share/hunspell/pt_BR", "Portuguese hunspell dictionary")
 	en := flag.String("en", "/usr/share/hunspell/en_US", "English hunspell dictionary")
-	out := flag.String("out", "internal/memory/data/dictionary.tsv.gz", "file of misspellings to write")
-	words := flag.String("words", "internal/memory/data/words.gz", "file of words to guess from to write")
+	out := flag.String("out", "../lists/data/dictionary.pack", "file of misspellings to write")
+	list := flag.String("words", "../lists/data/words.pack", "file of words to guess from to write")
+	never := flag.String("never", "../lists/data/never.txt", "words nothing automatic may write, one per line")
 	flag.Parse()
-	from.stems = *pt + ".dic"
+	from.stems, from.never = *pt+".dic", *never
 	from.pt, from.en = speller(*hunspell, *pt), speller(*hunspell, *en)
-	if err := run(from, *out, *words); err != nil {
+	if err := run(from, *out, *list); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -93,7 +94,7 @@ func send(in io.WriteCloser, words iter.Seq[string]) error {
 	return errors.Join(buffered.Flush(), in.Close())
 }
 
-func run(from sources, out, words string) error {
+func run(from sources, out, list string) error {
 	portuguese, err := lines(from.freq)
 	if err != nil {
 		return err
@@ -147,7 +148,11 @@ func run(from sources, out, words string) error {
 	if err != nil {
 		return err
 	}
-	protected, err := protect(known, counts, from.pt, from.en, from.jobs, english, names, stems)
+	never, err := words.OpenNever(from.never)
+	if err != nil {
+		return err
+	}
+	protected, err := protect(known, counts, never, from.pt, from.en, from.jobs, english, names, stems)
 	if err != nil {
 		return err
 	}
@@ -156,7 +161,7 @@ func run(from sources, out, words string) error {
 			protected[lower] = true
 		}
 	}
-	if size, err = write(words, func(to io.Writer) { list(to, known, protected) }); err != nil {
+	if size, err = write(list, func(to io.Writer) { pack(to, known, protected) }); err != nil {
 		return err
 	}
 	fmt.Printf("%d frequent words, %d others to leave alone, %d bytes\n", len(known), len(protected), size)
@@ -177,9 +182,9 @@ func lines(path string) ([]string, error) {
 	return out, scanner.Err()
 }
 
-// list writes the words in order, each as how many letters it shares with the one before, as a letter from A on, the rest of it and, for a known one,
+// pack writes the words in order, each as how many letters it shares with the one before, as a letter from A on, the rest of it and, for a known one,
 // how often it is used, in quarters of a power of two.
-func list(to io.Writer, known map[string]int, protected map[string]bool) {
+func pack(to io.Writer, known map[string]int, protected map[string]bool) {
 	all := slices.Collect(maps.Keys(known))
 	all = slices.AppendSeq(all, maps.Keys(protected))
 	slices.Sort(all)
@@ -191,7 +196,7 @@ func list(to io.Writer, known map[string]int, protected map[string]bool) {
 		}
 		fmt.Fprintf(to, "%c%s", 'A'+shared, word[shared:])
 		if count := known[word]; count > 0 {
-			fmt.Fprintf(to, "\t%d", memory.Quarters(count))
+			fmt.Fprintf(to, "\t%d", words.Quarters(count))
 		}
 		fmt.Fprintln(to)
 		previous = word

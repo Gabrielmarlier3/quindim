@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf16"
 
 	"proofreader/internal/backend"
 	"proofreader/internal/memory"
@@ -31,7 +30,7 @@ type Checker interface {
 	Check(ctx context.Context, input string) (json.RawMessage, error)
 }
 
-// Issue is one error of a paragraph. Start and End count UTF-16 code units, as JavaScript strings do. Ask marks a suggestion to never apply without the person asking.
+// Issue is one error of a paragraph. Start and End count UTF-16 code units, as JavaScript strings do.
 type Issue struct {
 	Start      int    `json:"start"`
 	End        int    `json:"end"`
@@ -39,7 +38,6 @@ type Issue struct {
 	Suggestion string `json:"suggestion"`
 	Kind       string `json:"kind"`
 	Reason     string `json:"reason"`
-	Ask        bool   `json:"ask,omitempty"`
 }
 
 type Paragraph struct {
@@ -232,13 +230,12 @@ func place(text string, edits []memory.Edit) []Issue {
 		end := start + len(edit.Original)
 		spans = append(spans, [2]int{start, end})
 		issues = append(issues, Issue{
-			Start:      units(text[:start]),
-			End:        units(text[:end]),
+			Start:      memory.Units(text[:start]),
+			End:        memory.Units(text[:end]),
 			Original:   edit.Original,
 			Suggestion: edit.Suggestion,
 			Kind:       edit.Kind,
 			Reason:     edit.Reason,
-			Ask:        memory.Never(edit.Original, edit.Suggestion),
 		})
 	}
 	sort.Slice(issues, func(a, b int) bool { return issues[a].Start < issues[b].Start })
@@ -277,12 +274,4 @@ func firstFree(text, excerpt string, taken [][2]int) (int, bool) {
 		from = start + 1
 	}
 	return 0, false
-}
-
-func units(text string) int {
-	n := 0
-	for _, r := range text {
-		n += utf16.RuneLen(r)
-	}
-	return n
 }

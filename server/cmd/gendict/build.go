@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"proofreader/internal/memory"
+	"proofreader/internal/words"
 )
 
 type checker func(words iter.Seq[string]) (map[string]bool, error)
@@ -25,7 +25,7 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 	listed := map[string]bool{}
 	for _, word := range portuguese {
 		listed[word] = true
-		if letters(word) && utf8.RuneCountInString(word) > 1 && memory.Bare(word) != word {
+		if letters(word) && utf8.RuneCountInString(word) > 1 && words.Bare(word) != word {
 			candidates = append(candidates, word, title(word))
 		}
 	}
@@ -40,7 +40,7 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 			continue
 		}
 		proper[word] = !real[word]
-		bare := memory.Bare(word)
+		bare := words.Bare(word)
 		accented[bare] = append(accented[bare], word)
 	}
 

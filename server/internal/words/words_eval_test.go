@@ -1,12 +1,10 @@
-package check
+package words
 
 import (
 	"bufio"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"proofreader/internal/memory"
 )
@@ -17,12 +15,7 @@ func TestMeasureText(t *testing.T) {
 	if len(paths) == 0 {
 		t.Skip("set QUINDIM_EVAL_TEXT to files of sentences")
 	}
-	store, err := memory.Open(filepath.Join(t.TempDir(), "memory.db"), time.Now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer store.Close()
-	service := &Service{Memory: store, Now: time.Now}
+	lists := open(t)
 	for _, path := range paths {
 		file, err := os.Open(path)
 		if err != nil {
@@ -41,24 +34,20 @@ func TestMeasureText(t *testing.T) {
 			typed, meant, _ := strings.Cut(pair, "\t")
 			words += len(memory.Tokens(sentence))
 			cases++
-			result, err := service.Words([]string{sentence}, "pt-BR")
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, issue := range result[0].Issues {
+			for _, fix := range lists.Sure(sentence, "pt-BR", accepted) {
 				by := "dictionary"
-				if issue.Reason == typoReasons["pt-BR"] {
+				if fix.Typo {
 					by = "typo"
 				}
 				switch {
-				case !hasMistake || issue.Original != typed:
+				case !hasMistake || fix.Original != typed:
 					other[by]++
-				case issue.Suggestion == meant:
+				case fix.Suggestion == meant:
 					right[by]++
 				default:
 					wrong[by]++
 				}
-				changes.WriteString(strings.Join([]string{by, issue.Original, issue.Suggestion, meant, sentence}, "\t") + "\n")
+				changes.WriteString(strings.Join([]string{by, fix.Original, fix.Suggestion, meant, sentence}, "\t") + "\n")
 			}
 		}
 		t.Logf("%s: %d sentences, %d words; right %v, wrong %v, changes to the rest %v", path, cases, words, right, wrong, other)

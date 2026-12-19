@@ -19,7 +19,6 @@ import (
 type Checker interface {
 	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
 	Forget(sentence, locale, original string) error
-	Words(paragraphs []string, locale string) ([]check.Paragraph, error)
 }
 
 type Host struct {
@@ -97,23 +96,6 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 				continue
 			}
 			send(reply{ID: req.ID, OK: true})
-		case "words":
-			service := h.service(req.Backend)
-			if service == nil {
-				send(reply{ID: req.ID, Error: h.missing(req.Backend)})
-				continue
-			}
-			locale, err := check.Validate(req.Paragraphs, req.Locale)
-			if err != nil {
-				send(reply{ID: req.ID, Error: check.Describe(err).Code})
-				continue
-			}
-			result, err := service.Words(req.Paragraphs, locale)
-			if err != nil {
-				send(reply{ID: req.ID, Error: check.Describe(err).Code})
-				continue
-			}
-			send(reply{ID: req.ID, OK: true, Paragraphs: result})
 		case "abort":
 			mu.Lock()
 			if cancel, found := running[req.ID]; found {

@@ -1,4 +1,4 @@
-package memory
+package words
 
 import (
 	"bufio"
@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"proofreader/internal/memory"
 )
 
 // TestMeasureRealWords fails when a word would be changed of the lists of real words.
@@ -17,10 +19,7 @@ func TestMeasureRealWords(t *testing.T) {
 	if len(paths) == 0 {
 		t.Skip("set QUINDIM_EVAL_WORDS to lists of real words")
 	}
-	fixer, err := embedded()
-	if err != nil {
-		t.Fatal(err)
-	}
+	fixer := open(t).fixer
 	for _, path := range paths {
 		words := fileLines(t, path)
 		for i := range words {
@@ -35,7 +34,7 @@ func TestMeasureRealWords(t *testing.T) {
 		for job := range jobs {
 			group.Go(func() {
 				for i := job; i < len(words); i += jobs {
-					if tokens := Tokens(words[i]); len(tokens) != 1 || tokens[0] != [2]int{0, len(words[i])} {
+					if tokens := memory.Tokens(words[i]); len(tokens) != 1 || tokens[0] != [2]int{0, len(words[i])} {
 						continue
 					}
 					if fix, sure := fixer.Fix(words[i]); sure {

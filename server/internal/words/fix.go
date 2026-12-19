@@ -1,4 +1,4 @@
-package memory
+package words
 
 import (
 	"math"
@@ -14,10 +14,28 @@ const (
 
 	sureCost   = 13
 	rivalCost  = 32
-	perCost    = 0.2
 	partOf     = 50
 	gluedWords = 500
 )
+
+// A score is the logarithm of how often a word is used less what the slip costs, in billionths, so that every copy of the algorithm compares the same whole numbers.
+const (
+	one     = 1_000_000_000
+	perCost = one / 5
+)
+
+func scoreOf(uses int) int {
+	return int(math.Round(math.Log10(float64(uses)) * one))
+}
+
+// Scores lists the score of each step of how often a word is used, from the least to the most a list has.
+func Scores() []int {
+	scores := make([]int, 101)
+	for quarters := range scores {
+		scores[quarters] = scoreOf(Uses(quarters))
+	}
+	return scores
+}
 
 // What kinds of slip lead from a typed word to a listed one.
 const (
@@ -46,27 +64,28 @@ func (p path) cost() int  { return int(p / oneTenth) }
 func (p path) slips() int { return int(p % oneTenth / oneSlip) }
 func (p path) kind() path { return p & kinds }
 
-// node is a letter of the tree of frequent words: its first child and next sibling, 0 for none, the words ending in it, and how often the most used word that goes on from it is used, also as a logarithm.
+// node is a letter of the tree of frequent words: its first child and next sibling, 0 for none, the words ending in it, and how often the most used word that goes on from it is used, also as a score.
 type node struct {
 	letter rune
 	child  int32
 	next   int32
 	words  []string
 	longer int
-	reach  float64
+	reach  int
 }
 
 // Fixer undoes a slip in a word, only when it is all but sure of what was meant.
 type Fixer struct {
 	counts    map[string]int
 	protected map[string]bool
+	never     map[string]bool
 	nodes     []node
 	longest   int
 }
 
-// NewFixer takes how often each frequent word is used and the other words to leave alone.
-func NewFixer(counts map[string]int, protected map[string]bool) *Fixer {
-	f := &Fixer{counts: counts, protected: protected, nodes: make([]node, 1)}
+// NewFixer takes how often each frequent word is used, the other words to leave alone and those never to write.
+func NewFixer(counts map[string]int, protected, never map[string]bool) *Fixer {
+	f := &Fixer{counts: counts, protected: protected, never: never, nodes: make([]node, 1)}
 	for word, count := range counts {
 		at := int32(0)
 		bare := []rune(Bare(word))
@@ -84,7 +103,7 @@ func NewFixer(counts map[string]int, protected map[string]bool) *Fixer {
 		f.longest = max(f.longest, len(bare))
 	}
 	for i := range f.nodes {
-		f.nodes[i].reach = math.Log10(float64(f.nodes[i].longer))
+		f.nodes[i].reach = scoreOf(max(f.nodes[i].longer, 1))
 	}
 	return f
 }
@@ -122,22 +141,22 @@ func (f *Fixer) Likely(word string) (string, bool) {
 	typed := []rune(Bare(word))
 	var best string
 	var how path
-	top := math.Inf(-1)
-	f.within(typed, sureCost, top, func(candidate string, by path, score float64) bool {
+	top := math.MinInt
+	f.within(typed, sureCost, top, func(candidate string, by path, score int) bool {
 		if candidate != word && (score > top || (score == top && candidate < best)) {
 			best, how, top = candidate, by, score
 		}
 		return true
 	})
 	ahead, allowed := lead(how, utf8.RuneCountInString(word))
-	if !allowed || f.counts[best] < CommonEnough || never[best] || f.begins(typed) || f.grown(string(typed)) {
+	if !allowed || f.counts[best] < CommonEnough || f.never[best] || f.begins(typed) || f.grown(string(typed)) {
 		return "", false
 	}
 	if how.kind()&missed != 0 && !strings.HasSuffix(Bare(best), string(typed[len(typed)-1])) {
 		return "", false
 	}
 	alone := true
-	f.within(typed, rivalCost, top-ahead, func(candidate string, _ path, _ float64) bool {
+	f.within(typed, rivalCost, top-ahead, func(candidate string, _ path, _ int) bool {
 		alone = candidate == best || candidate == word
 		return alone
 	})
@@ -148,13 +167,13 @@ func (f *Fixer) Likely(word string) (string, bool) {
 }
 
 // lead is how far ahead of the others a word must be for a slip of some kind in a word of some length, and whether that slip may be undone there at all.
-func lead(how path, length int) (float64, bool) {
+func lead(how path, length int) (int, bool) {
 	shortest := 0
 	switch kind := how.kind(); {
 	case kind&unsure != 0:
 		return 0, false
 	case how.slips() == 0:
-		return 1, length >= 3
+		return one, length >= 3
 	case how.slips() > 1:
 		shortest = 7
 	case kind&(swapped|doubled) != 0:
@@ -165,9 +184,9 @@ func lead(how path, length int) (float64, bool) {
 		shortest = 6
 	}
 	if length < 6 {
-		return 2, length >= shortest
+		return 2 * one, length >= shortest
 	}
-	return 1.5, length >= shortest
+	return one * 3 / 2, length >= shortest
 }
 
 // begins says whether a word is the beginning of a listed one, and so may just not be finished.
@@ -198,7 +217,7 @@ var growths = strings.Fields("zinho zinha zinhos zinhas inho inha inhos inhas ao
 func (f *Fixer) grown(bare string) bool {
 	for _, ending := range growths {
 		stem, found := strings.CutSuffix(bare, ending)
-		if !found || len(stem) < 3 {
+		if !found || utf8.RuneCountInString(stem) < 3 {
 			continue
 		}
 		for _, close := range []string{"", "a", "o", "e", "as", "os"} {
@@ -214,7 +233,7 @@ func (f *Fixer) grown(bare string) bool {
 	return false
 }
 
-// search is one walk down the tree, with a row of the distance table for each letter on the way, for words whose score is over a floor.
+// search is one walk down the tree, with a row of the distance table for each letter on the way, for words whose score is a floor or more.
 type search struct {
 	counts map[string]int
 	nodes  []node
@@ -222,8 +241,8 @@ type search struct {
 	extra  []path
 	table  []path
 	limit  path
-	floor  float64
-	found  func(word string, how path, score float64) bool
+	floor  int
+	found  func(word string, how path, score int) bool
 }
 
 func (s *search) row(depth int) []path {
@@ -231,8 +250,8 @@ func (s *search) row(depth int) []path {
 	return s.table[depth*width : (depth+1)*width]
 }
 
-// within calls found with each listed word no further than limit from a typed one without accents and scored over floor, until it answers false.
-func (f *Fixer) within(typed []rune, limit int, floor float64, found func(word string, how path, score float64) bool) {
+// within calls found with each listed word no further than limit from a typed one without accents and scored floor or more, until it answers false.
+func (f *Fixer) within(typed []rune, limit, floor int, found func(word string, how path, score int) bool) {
 	if len(typed) == 0 || len(typed) > f.longest+rivalCost/mixUpCost {
 		return
 	}
@@ -302,13 +321,13 @@ func (s *search) visit(at int32, depth int, previous rune) bool {
 		}
 		if whole < s.limit {
 			for _, word := range here.words {
-				score := math.Log10(float64(s.counts[word])) - perCost*float64(max(whole.cost(), accentOnly))
-				if score > s.floor && !s.found(word, whole, score) {
+				score := scoreOf(s.counts[word]) - perCost*max(whole.cost(), accentOnly)
+				if score >= s.floor && !s.found(word, whole, score) {
 					return false
 				}
 			}
 		}
-		if least < s.limit && here.reach-perCost*float64(least.cost()) > s.floor && !s.visit(k, depth+1, here.letter) {
+		if least < s.limit && here.reach-perCost*least.cost() >= s.floor && !s.visit(k, depth+1, here.letter) {
 			return false
 		}
 	}

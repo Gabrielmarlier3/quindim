@@ -3,6 +3,7 @@ package dev.marliere.proofreader.bubble
 import android.text.InputType
 
 private const val LONGEST_FIELD = 20_000
+private val secretNames = Regex("passw|pwd|(?<![rd]e)senha|contrase", RegexOption.IGNORE_CASE)
 private val skippedClasses = setOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)
 private val skippedVariations = setOf(
     InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
@@ -15,16 +16,20 @@ private val skippedVariations = setOf(
 
 data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-data class FieldFacts(val packageName: String, val editable: Boolean, val password: Boolean, val showingHint: Boolean, val text: String, val inputType: Int = 0)
+data class FieldFacts(val packageName: String, val editable: Boolean, val password: Boolean, val showingHint: Boolean, val text: String, val inputType: Int = 0, val name: String = "")
 
 data class Spot(val x: Int, val y: Int)
 
 data class PanelSpot(val above: Boolean, val offset: Int, val maxHeight: Int)
 
-// Whether the bubble watches a field: an editable one of another app with some prose, never a password, e-mail, address or number.
+// Whether the bubble watches a field: an editable one of another app with some prose, never a password, even one shown on screen, e-mail, address or number.
 fun watches(field: FieldFacts, ownPackage: String): Boolean =
-    field.editable && !field.password && !field.showingHint && field.packageName != ownPackage && prose(field.inputType) &&
+    field.editable && !field.password && !secretNames.containsMatchIn(field.name) && !field.showingHint && field.packageName != ownPackage && prose(field.inputType) &&
         field.text.isNotBlank() && field.text.length <= LONGEST_FIELD
+
+// Whether a field the bubble would watch is still empty.
+fun awaits(field: FieldFacts, ownPackage: String): Boolean =
+    (field.showingHint || field.text.isBlank()) && watches(field.copy(showingHint = false, text = "a"), ownPackage)
 
 private fun prose(inputType: Int): Boolean {
     val kind = inputType and InputType.TYPE_MASK_CLASS

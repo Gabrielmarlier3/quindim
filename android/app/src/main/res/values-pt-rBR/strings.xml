@@ -76,7 +76,7 @@
     <string name="background_on">O Quindim pode rodar em segundo plano, então corrige enquanto você escreve em outros apps.</string>
     <string name="background_off">O Android pode pôr o Quindim para dormir ou deixá-lo sem internet enquanto você escreve em outros apps, e aí nada é sublinhado.</string>
     <string name="background_allow">Permitir em segundo plano</string>
-    <string name="bubble_service_description">Sublinha os erros que o Quindim acha no campo em que você digita e mostra quantos há numa bolinha ao lado, conferindo de novo cada frase sempre que ela muda. Toque na bolinha para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
+    <string name="bubble_service_description">Sublinha os erros que o Quindim acha no campo em que você digita e mostra quantos há numa bolinha ao lado, conferindo de novo cada frase sempre que ela muda. Toque na bolinha para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não grava nada do que você digita.</string>
     <string name="bubble_checking">Conferindo…</string>
     <string name="bubble_clean">Tudo certo: nenhum erro encontrado.</string>
     <string name="bubble_failed">A correção falhou. Toque para ver o motivo.</string>
@@ -90,7 +90,7 @@
     <string name="bubble_title">Bolinha</string>
     <string name="bubble_on">A bolinha está ligada: ela sublinha os erros do campo em que você digita e mostra quantos há ao lado dele.</string>
     <string name="bubble_off">A bolinha está desligada. Ligue o Quindim em Acessibilidade, em Apps instalados ou Serviços instalados.</string>
-    <string name="bubble_privacy">Ela lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
+    <string name="bubble_privacy">Ela lê só o campo em que você está digitando, nunca senhas, e não grava nada do que você digita.</string>
     <string name="bubble_restricted">Se a chave estiver cinza, abra as informações deste app, toque em ⋮ e em Permitir configurações restritas, e tente de novo.</string>
     <string name="bubble_open">Abrir Acessibilidade</string>
     <string name="settings_how_bubble">A bolinha sublinha os erros e mostra quantos há ao lado do campo, conferindo de novo uma frase sempre que ela muda. Toque nela para ver um por vez: Aplicar pula para o próximo, e Corrigir todos resolve o resto.</string>
@@ -108,11 +108,12 @@
     <string name="walk_fixed">Corrigidas sozinhas</string>
     <string name="walk_undo">Desfazer</string>
     <string name="walk_ignore_always">Ignorar sempre</string>
+    <string name="walk_ignore_word">Ignorar sempre “%1$s”</string>
     <string name="walk_off_app">Desligar neste app</string>
     <string name="correction_title">Correção</string>
     <string name="correction_enabled">Conferir o que eu digito</string>
     <string name="correction_auto_fix">Corrigir ortografia sozinho</string>
-    <string name="correction_auto_fix_hint">Funciona com a bolinha ligada. A palavra trocada ganha um tracejado e a bolinha oferece desfazer por alguns segundos.</string>
+    <string name="correction_auto_fix_hint">Funciona com a bolinha ligada, quando você para de digitar por pouco mais de um segundo. A palavra trocada ganha um tracejado, e a bolinha oferece desfazer.</string>
     <string name="correction_pause">Pausa antes de conferir: %.1f s</string>
     <string name="correction_pause_hint">Quanto tempo parado antes de enviar a frase que ainda está sendo escrita.</string>
     <string name="words_title">Palavras ignoradas</string>

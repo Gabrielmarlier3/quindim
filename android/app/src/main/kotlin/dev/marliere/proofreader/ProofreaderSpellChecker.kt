@@ -37,7 +37,7 @@ class ProofreaderSpellChecker : SpellCheckerService() {
             return Array(textInfos.size) { i ->
                 val info = textInfos[i]
                 val mine = ready && !stepsAside(info.text, Underlined.running, Underlined.blind)
-                suggestionsOf(info, if (mine) without(checker.issues(info.text, WAIT_FOR_SERVER), words) else emptyList(), supported)
+                suggestionsOf(info, if (mine) Underlined.worth(without(checker.issues(info.text, WAIT_FOR_SERVER), words)) else emptyList(), supported)
             }
         }
     }

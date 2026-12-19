@@ -37,11 +37,14 @@ import kotlin.math.abs
 
 private const val SETTLE = 120L
 private const val SENTENCE_PAUSE = 250L
-private const val AUTO_PAUSE = 500L
+private const val AUTO_PAUSE = 1_200L
 private const val ECHO = 1_000L
 private const val REDRAW_AFTER = 250L
 private const val REDRAWS = 4
 private const val CLEAN_SHOWN = 1_500L
+private const val REMEMBERED = 20
+private const val TRIES = 3
+private val CURSOR_CHECKS = listOf(30L, 100L, 250L)
 
 // Whether the bubble underlines fields, and the text of a field it cannot draw in, for the system spell checker to know where to step aside.
 object Underlined {
@@ -50,6 +53,12 @@ object Underlined {
 
     @Volatile
     var blind: String? = null
+
+    @Volatile
+    var turnedDown = TurnedDown()
+
+    // Leaves out what the person turned down in the field they are in.
+    fun worth(issues: List<Issue>): List<Issue> = turnedDown.let { down -> issues.filterNot(down::holds) }
 }
 
 // The bubble: watches the field being typed in, in any app, and walks through the errors the server finds in it as they arrive.
@@ -66,17 +75,20 @@ class FieldService : AccessibilityService(), BubbleActions {
     private var panelOpen = false
     private var replaced: String? = null
     private var writtenAt = 0L
-    private val ignored = mutableSetOf<String>()
     private var scrolls = 0
     private var drawn: String? = null
     private var redraws = 0
     private val quick = Executors.newSingleThreadExecutor()
     private var memory = FixMemory()
-    private var blank: AccessibilityNodeInfo? = null
-    private var looked: String? = null
+    private val memories = object : LinkedHashMap<AccessibilityNodeInfo, FixMemory>(REMEMBERED, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<AccessibilityNodeInfo, FixMemory>): Boolean = size > REMEMBERED
+    }
+    private var following = false
+    private var pasted = false
+    private var tries = 0
     private val setup by lazy { Setup(this) }
 
-    private val swap = Runnable { swapChecked() }
+    private val swap = Runnable { swapPaused() }
     private val refresh = Runnable { refresh() }
     private val check = Runnable { check() }
     private val redraw = Runnable { place() }
@@ -101,13 +113,30 @@ class FieldService : AccessibilityService(), BubbleActions {
         checker = Checker(shared)
         overlay = Overlay(this, model, this)
         shared.onChecked(arrived)
+        setup.tidy()
         Underlined.running = true
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) scrolls++
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+            typed(event)
+            tries = 0
+            swapLater()
+        }
         main.removeCallbacks(refresh)
         main.postDelayed(refresh, SETTLE)
+    }
+
+    // Has the memory follow each change as it comes, since a later look at the field tells fast typing and a paste alike.
+    private fun typed(event: AccessibilityEvent) {
+        if (!following || event.isPassword || event.packageName != field?.packageName && field != null) return
+        val before = event.beforeText?.toString() ?: return
+        val after = changed(before, event.fromIndex, event.removedCount, event.addedCount, event.text.firstOrNull()?.toString().orEmpty()) ?: return
+        if (after == memory.text) return
+        val end = event.fromIndex + event.addedCount
+        val brought = brings(before, after, end)
+        if (before == memory.text) memory.follow(after, end, brought) else if (brought) pasted = true
     }
 
     override fun onInterrupt() {}
@@ -115,6 +144,8 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun onDestroy() {
         Underlined.running = false
         Underlined.blind = null
+        Underlined.turnedDown = TurnedDown()
+        field = null
         if (::shared.isInitialized) shared.offChecked(arrived)
         main.removeCallbacksAndMessages(null)
         overlay?.destroy()
@@ -125,106 +156,133 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     private fun refresh() {
         if (overlay == null) return
-        if (!setup.enabled) return forget()
+        following = false
+        if (!setup.enabled) return forgetAll()
         val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        val facts = node?.let { FieldFacts(it.packageName?.toString().orEmpty(), it.isEditable, it.isPassword, it.isShowingHintText, it.text?.toString().orEmpty(), it.inputType) }
+        val facts = node?.let { FieldFacts(it.packageName?.toString().orEmpty(), it.isEditable, it.isPassword, it.isShowingHintText, it.text?.toString().orEmpty(), it.inputType, "${it.viewIdResourceName} ${it.hintText}") }
         val own = if (BuildConfig.DEBUG) "" else packageName
-        if (node != null && facts != null && facts.editable && (facts.showingHint || facts.text.isBlank())) blank = node
-        if (node == null || facts == null || !watches(facts, own)) return forget()
+        if (node == null || facts == null) return forget()
+        if (awaits(facts, own)) {
+            forget()
+            memory = memories.remove(node) ?: FixMemory()
+            memories[node] = memory
+            memory.follow("")
+            following = true
+            return
+        }
+        if (!watches(facts, own)) return forget()
         if (facts.packageName in setup.offApps) {
             forget()
+            memories.remove(node)
             Underlined.blind = facts.text
             return
         }
         if (node != field) {
             forget()
-            memory = FixMemory(if (node == blank) "" else facts.text)
+            memory = memories.remove(node) ?: memories.entries.lastOrNull { it.value.text == facts.text && !it.key.refresh() }?.value ?: FixMemory(facts.text)
+            memories[node] = memory
             if (setup.autoFix) quick.execute { Proofreader.lists(this) }
         }
         field = node
-        val echo = SystemClock.uptimeMillis() - writtenAt < ECHO && facts.text == replaced
+        following = true
+        val echo = SystemClock.uptimeMillis() - writtenAt < ECHO && facts.text == replaced && memory.text != facts.text
+        if (echo) {
+            main.postDelayed(refresh, ECHO)
+        } else {
+            memory.follow(facts.text, caret(), pasted || brings(memory.text, facts.text, caret()))
+            pasted = false
+        }
         if (facts.text != text && !echo) {
-            if (text.isNotEmpty()) memory.track(text, facts.text)
             text = facts.text
             changed()
-            lookUp(node)
         }
+        Underlined.turnedDown = memory.turnedDown
         Underlined.blind = if (locates(node)) null else text
         place()
     }
 
     private fun caret(): Int = field?.textSelectionEnd?.takeIf { it >= 0 } ?: text.length
 
-    // Asks for the sure fixes of the words just finished, without waiting for the check of the sentences.
-    private fun lookUp(node: AccessibilityNodeInfo) {
-        if (!setup.autoFix) return
-        val chunk = finishedChunk(text, caret()) ?: return
-        if (chunk.text == looked) return
-        looked = chunk.text
-        quick.execute {
-            val found = Proofreader.words(this, chunk.text)
-            main.post {
-                if (field != node || !setup.autoFix) return@post
-                refresh()
-                if (field == node) swap(without(memory.pickQuick(text, chunk.from, found, caret()), setup.words))
-            }
-        }
-    }
+    private fun checked(now: String): List<Issue> = if (model.text == now) memory.pick(model.issues, caret()) else emptyList()
 
     private fun swapLater() {
         main.removeCallbacks(swap)
         if (setup.autoFix) main.postDelayed(swap, AUTO_PAUSE)
     }
 
-    private fun swapChecked() {
-        if (field == null || model.text != text) return
-        swap(memory.pick(text, model.issues, caret()))
+    // Once the typing pauses, makes the sure fixes of the words finished and, with them, those of the check; between one letter and the next, the keyboard starting over would lose the next.
+    private fun swapPaused() {
+        val node = field ?: return
+        val now = memory.text
+        if (!setup.autoFix || !node.refresh()) return
+        if (now != text || node.text?.toString() != now) return swapAgain()
+        val chunks = finishedChunks(now, caret())
+        quick.execute {
+            val found = chunks.flatMap { chunk -> Proofreader.words(this, chunk.text).map { it.copy(start = it.start + chunk.from, end = it.end + chunk.from) } }
+            main.post {
+                if (field != node || !setup.autoFix || memory.text != now) return@post
+                val sure = without(memory.pickQuick(found), setup.words)
+                swap(sure + checked(now).filter { issue -> sure.none { it.start < issue.end && issue.start < it.end } })
+            }
+        }
     }
 
-    // Writes fixes on their own, only between words, and offers to take them back.
+    // Waits for another pause, a few times at most, when the field was not yet as expected.
+    private fun swapAgain() {
+        if (++tries < TRIES) swapLater()
+    }
+
+    // Writes fixes on their own, and offers to take them back.
     private fun swap(picked: List<Issue>) {
-        val node = field ?: return
-        val at = caret()
+        val before = memory.text
         if (picked.isEmpty()) return
-        val before = text
-        if (!swapWords(this, node, before, picked, at)) {
-            looked = null
-            return
-        }
-        memory.made(picked)
-        wrote(before, applyIssues(before, picked))
+        if (!write(picked, alone = true)) return swapAgain()
+        memory.fixed(picked)
+        wrote(before)
         checker.learn(before, picked)
         show()
         place()
         main.postDelayed(check, setup.typingPause.toLong())
     }
 
-    private fun wrote(before: String, value: String) {
+    private fun write(edits: List<Issue>, alone: Boolean = false): Boolean {
+        val node = field ?: return false
+        val value = applyIssues(memory.text, edits)
+        val at = swapWords(node, memory.text, edits, alone) ?: return false
+        for (after in CURSOR_CHECKS) main.postDelayed({ if (field == node && memory.text == value) returnCursor(node, value, at) }, after)
+        return true
+    }
+
+    private fun wrote(before: String) {
         replaced = before
         writtenAt = SystemClock.uptimeMillis()
-        text = value
+        text = memory.text
         model.refused = false
         main.removeCallbacks(check)
     }
 
     override fun undo(fix: Fix) {
         if (!reread()) return
-        val node = field ?: return
-        val held = memory.fixes.filter { it.original == fix.original && it.suggestion == fix.suggestion }
-            .minByOrNull { abs(it.at - fix.at) } ?: return place()
-        val before = text
-        val back = Issue(held.at, held.until, held.suggestion, held.original, Kind.SPELLING, "")
-        if (!swapWords(this, node, before, listOf(back), caret())) {
+        val held = memory.fixes.find { it.id == fix.id } ?: return place()
+        val before = memory.text
+        if (!write(listOf(Issue(held.at, held.until, held.suggestion, held.original, Kind.SPELLING, "")))) {
             model.refused = true
             return
         }
-        val restored = memory.undo(before, held) ?: return place()
-        wrote(before, restored)
-        ignored += "${held.original}\u0000${held.suggestion}"
-        splitSentences(restored).firstOrNull { held.at >= it.start && held.at <= it.start + it.text.length }
-            ?.let { Proofreader.forget(this, it.text, held.original) }
+        memory.undo(held)
+        wrote(before)
+        Underlined.turnedDown = memory.turnedDown
+        sentenceAt(held.at, held.at)?.let { Proofreader.forget(this, it, held.original) }
         check()
     }
+
+    override fun ignoreFix(fix: Fix) {
+        undo(fix)
+        wordOf(Issue(0, 0, fix.original, "", Kind.SPELLING, ""))?.let { setup.words += it }
+    }
+
+    private fun sentenceAt(start: Int, end: Int): String? =
+        splitSentences(text).firstOrNull { start >= it.start && end <= it.start + it.text.length }?.text
 
     // A change typed by the person: what is known shows at once, and the check goes after a sentence ends or the typing pauses.
     private fun changed() {
@@ -240,6 +298,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     private fun check() {
         main.removeCallbacks(check)
         if (!setup.ready) {
+            show()
             model.badge = Badge.Unconfigured
             place()
             return
@@ -263,7 +322,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         val answered = checker.answered(text)
         val kept = carry(model.text, text, model.issues).filter { issue -> answered.none { issue.start >= it.first && issue.end <= it.last } }
         model.text = text
-        model.issues = without(apart(found + kept), setup.words).filter { key(it) !in ignored }
+        model.issues = without(apart(found + kept), setup.words).filter(memory::shows)
         model.index = keepOpen(model.issues, open)
         model.progress = progress
         if (model.badge == Badge.Unconfigured && !setup.ready) return
@@ -277,6 +336,13 @@ class FieldService : AccessibilityService(), BubbleActions {
         if (panelOpen && quiet && model.issues.isEmpty() && memory.fixes.isEmpty() && progress.complete) closePanel()
     }
 
+    // Leaves nothing of what was typed in memory, once the person turns the checking off.
+    private fun forgetAll() {
+        memories.clear()
+        memory = FixMemory()
+        forget()
+    }
+
     private fun forget() {
         main.removeCallbacks(check)
         main.removeCallbacks(fade)
@@ -284,16 +350,14 @@ class FieldService : AccessibilityService(), BubbleActions {
         text = ""
         asked = null
         panelOpen = false
-        ignored.clear()
-        looked = null
         main.removeCallbacks(swap)
-        memory = FixMemory()
         model.fixes = emptyList()
         model.badge = Badge.Hidden
         model.issues = emptyList()
         model.progress = null
         drawn = null
         Underlined.blind = null
+        Underlined.turnedDown = TurnedDown()
         overlay?.hidePanel()
         overlay?.hideBubble()
         overlay?.showLines(emptyList())
@@ -335,7 +399,7 @@ class FieldService : AccessibilityService(), BubbleActions {
             val boxes = boxesOf(node, issue, box)
             if (boxes.isEmpty()) missing = true
             boxes.mapNotNull { clip(it, box, floor) }.map { Mark(it, kindColor(palette, issue.kind).toArgb(), issue == open) }
-        } + memory.fixes.flatMap { fix ->
+        } + memory.fixes.filter { fix -> model.issues.none { it.start < fix.until && fix.at < it.end } }.flatMap { fix ->
             val swapped = Issue(fix.at, fix.until, fix.suggestion, fix.original, Kind.SPELLING, "")
             val boxes = boxesOf(node, swapped, box)
             if (boxes.isEmpty()) missing = true
@@ -388,8 +452,9 @@ class FieldService : AccessibilityService(), BubbleActions {
             return false
         }
         val now = node.text?.toString().orEmpty()
+        memory.follow(now, caret(), pasted || brings(memory.text, now, caret()))
+        pasted = false
         if (now != text) {
-            memory.track(text, now)
             text = now
             changed()
         }
@@ -398,14 +463,13 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     // Writes the fixes the person asked for, keeping the cursor where it is, and checks what is not known yet.
     private fun rewrite(issues: List<Issue>) {
-        val node = field ?: return
-        val before = text
-        if (!swapWords(this, node, before, issues, caret())) {
+        val before = memory.text
+        if (!write(issues)) {
             model.refused = true
             return
         }
-        memory.track(before, applyIssues(before, issues))
-        wrote(before, applyIssues(before, issues))
+        memory.chose(issues)
+        wrote(before)
         checker.learn(before, issues)
         check()
     }
@@ -437,10 +501,9 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     override fun ignore() {
         val issue = model.issues.getOrNull(model.index) ?: return
-        ignored += key(issue)
-        splitSentences(text).firstOrNull { issue.start >= it.start && issue.end <= it.start + it.text.length }?.let {
-            Proofreader.forget(this, it.text, issue.original)
-        }
+        memory.ignore(issue)
+        Underlined.turnedDown = memory.turnedDown
+        sentenceAt(issue.start, issue.end)?.let { Proofreader.forget(this, it, issue.original) }
         moveOn()
     }
 
@@ -448,9 +511,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         val issue = model.issues.getOrNull(model.index) ?: return
         val word = wordOf(issue) ?: return
         setup.words += word
-        splitSentences(text).firstOrNull { issue.start >= it.start && issue.end <= it.start + it.text.length }?.let {
-            Proofreader.forget(this, it.text, issue.original)
-        }
+        sentenceAt(issue.start, issue.end)?.let { Proofreader.forget(this, it, issue.original) }
         moveOn()
     }
 
@@ -464,7 +525,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         val app = field?.packageName?.toString() ?: return
         val held = text
         setup.offApps += app
-        forget()
+        forgetAll()
         Underlined.blind = held
     }
 

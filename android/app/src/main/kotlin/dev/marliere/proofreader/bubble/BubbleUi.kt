@@ -116,6 +116,7 @@ interface BubbleActions {
     fun retry()
     fun openSettings()
     fun undo(fix: Fix)
+    fun ignoreFix(fix: Fix)
     fun ignoreAlways()
     fun turnOffApp()
 }
@@ -278,14 +279,22 @@ private fun Waiting(palette: Palette, model: BubbleModel, actions: BubbleActions
 
 // The words swapped on their own, the latest first, each with its way back.
 @Composable
-private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions) {
+private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions, refused: Boolean = model.refused) {
     if (model.fixes.isEmpty()) return
+    if (refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
     Text(stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     for (fix in model.fixes.asReversed()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${fix.original} → ${fix.suggestion}", color = palette.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             SecondaryButton(stringResource(R.string.walk_undo), { actions.undo(fix) })
+        }
+        if (fix.original.none(Char::isWhitespace)) {
+            Text(
+                stringResource(R.string.walk_ignore_word, fix.original),
+                color = palette.link, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.ignoreFix(fix) }.padding(vertical = 6.dp),
+            )
         }
     }
 }
@@ -325,7 +334,7 @@ private fun Walk(palette: Palette, model: BubbleModel, issue: Issue, actions: Bu
     model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
         Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
     }
-    Fixed(palette, model, actions)
+    Fixed(palette, model, actions, refused = false)
     if (wordOf(issue) != null) SecondaryButton(stringResource(R.string.walk_ignore_always), { actions.ignoreAlways() }, Modifier.fillMaxWidth())
     Text(
         stringResource(R.string.walk_off_app),

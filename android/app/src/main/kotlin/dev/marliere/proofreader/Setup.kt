@@ -41,10 +41,10 @@ class Setup(context: Context) {
         get() = prefs.getStringSet("off_apps", null).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet("off_apps", value).apply()
 
-    // The lowercase words whose fix the person turned down, never fixed on their own again on this phone.
-    var declined: Set<String>
-        get() = prefs.getStringSet("declined", null).orEmpty().toSet()
-        set(value) = prefs.edit().putStringSet("declined", value).apply()
+    // Drops the list an older version kept of the fixes turned down.
+    fun tidy() {
+        if (prefs.contains("declined")) prefs.edit().remove("declined").apply()
+    }
 
     fun save(serverUrl: String, accessKey: String) {
         prefs.edit().putString("server_url", serverUrl).putString("access_key", accessKey).apply()
@@ -76,18 +76,17 @@ object Proofreader {
     private fun never(context: Context): Set<String> =
         never ?: readNever(context.applicationContext.assets.open("never.txt")).also { never = it }
 
-    // Forgets, here and on the server, a sentence whose fix the person turned down, so the next check asks claude again, and leaves the word alone from then on.
+    // Forgets, here and on the server, a sentence whose fix the person turned down, so the next check asks claude again.
     fun forget(context: Context, sentence: String, original: String) {
         shared(context).checks.remove(sentence)
         val setup = Setup(context)
-        original.trim().lowercase(Locale.ROOT).takeIf { word -> word.isNotEmpty() && word.all(Char::isLetter) }?.let { setup.declined += it }
         if (!setup.ready) return
         kotlin.concurrent.thread { CheckClient(setup.serverUrl, setup.accessKey).forget(sentence, reasonLocale(), original) }
     }
 
     // Fixes, on the phone alone, the words of a piece of text that were all but surely meant to be another.
     fun words(context: Context, text: String): List<Issue> =
-        sure(lists(context), text, reasonLocale(), Setup(context).declined).map {
+        sure(lists(context), text, reasonLocale(), emptySet()).map {
             Issue(it.start, it.end, it.original, it.suggestion, Kind.SPELLING, context.getString(if (it.typo) R.string.reason_typo else R.string.reason_word))
         }
 

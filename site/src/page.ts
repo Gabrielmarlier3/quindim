@@ -14,6 +14,7 @@ const says: Record<State, string> = {
   ready: "Português e inglês. Texto colado é só sublinhado.",
   installed: "Você já tem o Quindim instalado. É ele que está corrigindo aqui.",
   unsupported: "",
+  failed: "O teste não carregou. Recarregue a página para tentar de novo.",
 };
 
 const withText = `${touch ? "Toque" : "Passe o mouse"} na palavra para ver e desfazer.`;
@@ -47,7 +48,7 @@ function withdrawAndroid(link: HTMLAnchorElement): void {
 
 function tell(box: HTMLElement, line: HTMLElement, state: State): void {
   box.dataset.try = state;
-  line.classList.toggle("is-info", state === "preparing" || state === "installed");
+  line.classList.toggle("is-info", state === "preparing" || state === "installed" || state === "failed");
   line.textContent = says[state];
   if (state === "preparing") line.prepend(Object.assign(document.createElement("span"), { className: "q-spin" }));
   if (state === "installed") line.prepend(Object.assign(new Image(22, 22), { src: "/favicon.svg", alt: "" }));

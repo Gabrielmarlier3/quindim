@@ -1,4 +1,4 @@
-export type State = "idle" | "preparing" | "ready" | "installed" | "unsupported";
+export type State = "idle" | "preparing" | "ready" | "installed" | "unsupported" | "failed";
 
 const installedOverlay = "proofreader-overlay";
 const ownOverlay = "quindim-demo";
@@ -61,8 +61,8 @@ export class TryBox {
       if (this.is("preparing")) await this.typeAgain();
       if (this.is("preparing")) this.become("ready");
       else await demo.stop();
-    } catch {
-      if (this.is("preparing")) this.become(navigator.onLine ? "unsupported" : "idle");
+    } catch (error) {
+      if (this.is("preparing")) this.become(error instanceof SyntaxError ? "unsupported" : "failed");
     }
   }
 

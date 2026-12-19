@@ -17,6 +17,9 @@ const enough = 0.6;
 const fontWait = 1500;
 const spill = 40;
 const dashRoom = 0.12;
+const longestWait = 5500;
+const settles = 300;
+const glimpse = 24;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}s`;
@@ -332,39 +335,81 @@ class Loop {
   }
 }
 
-// Has the phrases of the page written as they come into sight, one at a time; without the class the head script adds, they stay as they are.
+// Waits until the person looks at this tab.
+function looked(): Promise<void> {
+  return new Promise((resolve) => {
+    const see = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", see);
+      resolve();
+    };
+    document.addEventListener("visibilitychange", see);
+    see();
+  });
+}
+
+// How much of an element is in sight, in pixels.
+function inSight(el: Element): number {
+  const { top, bottom } = el.getBoundingClientRect();
+  return Math.min(bottom, innerHeight) - Math.max(top, 0);
+}
+
+// Has the phrases of the page written as they come into sight, one at a time in each section; without the class the head script adds, they stay as they are.
 export function startPhrases(): void {
-  const live = document.documentElement.classList.contains("js");
-  const phrases = new Map<Element, Phrase>();
-  let queue: Promise<void> = Promise.all([wait(opens), Promise.race([document.fonts.ready, wait(fontWait)])]).then(() => undefined);
-  const say = (phrase: Phrase) => {
-    queue = queue.then(() => (inSight(phrase.el) ? phrase.play() : phrase.finish()));
-  };
-  if (!live) {
+  if (!document.documentElement.classList.contains("js")) {
     for (const el of document.querySelectorAll("[data-say=swap], [data-say=type]")) el.dispatchEvent(new CustomEvent("said", { bubbles: true }));
     return;
   }
-  const asked = new WeakSet<Element>();
+  const ready = Promise.all([wait(opens), Promise.race([document.fonts.ready, wait(fontWait)])]).then(() => undefined);
+  const phrases = new Map<Element, Phrase>();
+  const turns = new Map<Element, Promise<void>>();
+  const asked = new Set<Phrase>();
+
+  // Gives a phrase its turn after the others of its section, which never keep it waiting for long.
+  const say = (phrase: Phrase) => {
+    if (asked.has(phrase)) return;
+    asked.add(phrase);
+    const section = phrase.el.closest("section") ?? document.body;
+    const turn = Promise.race([turns.get(section) ?? ready, ready.then(() => wait(longestWait))]);
+    turns.set(section, turn.then(looked).then(() => (inSight(phrase.el) > 0 ? phrase.play() : phrase.finish())));
+  };
+  // Leaves nothing in sight blank where the person stopped: what is cut at the top is shown whole, and the rest is written.
+  const settle = () => {
+    if (document.hidden) return;
+    for (const phrase of phrases.values()) {
+      if (phrase.done || asked.has(phrase) || inSight(phrase.el) < glimpse) continue;
+      if (phrase.el.getBoundingClientRect().top < 0) phrase.finish();
+      else say(phrase);
+    }
+  };
   const eye = new IntersectionObserver((entries) => {
     for (const { target, intersectionRatio, isIntersecting } of entries) {
       const phrase = phrases.get(target)!;
-      if (intersectionRatio >= enough && !asked.has(target)) {
-        asked.add(target);
-        say(phrase);
-      } else if (!isIntersecting && phrase.playing) phrase.finish();
+      if (intersectionRatio >= enough) say(phrase);
+      else if (!isIntersecting && phrase.playing) phrase.finish();
     }
   }, { threshold: [0, enough] });
   for (const el of document.querySelectorAll<HTMLElement>("[data-say]:not([data-say=loop])")) {
     phrases.set(el, new Phrase(el));
     eye.observe(el);
   }
-  for (const el of document.querySelectorAll<HTMLElement>("[data-say=loop]")) {
-    const loop = new Loop(el);
-    void wait(opens + 100).then(() => queue).then(() => loop.run());
-  }
-}
 
-function inSight(el: Element): boolean {
-  const { top, bottom } = el.getBoundingClientRect();
-  return bottom > 0 && top < innerHeight;
+  let stopped: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    clearTimeout(stopped);
+    stopped = setTimeout(settle, settles);
+  };
+  for (const type of ["scroll", "resize", "pageshow"] as const) addEventListener(type, stop, { passive: true });
+  document.addEventListener("visibilitychange", stop);
+  void ready.then(stop);
+
+  const loops = [...document.querySelectorAll<HTMLElement>("[data-say=loop]")];
+  for (const el of loops) {
+    const loop = new Loop(el);
+    void wait(opens + 100).then(() => turns.get(el.closest("section")!) ?? ready).then(() => loop.run());
+  }
+  addEventListener("beforeprint", () => {
+    for (const phrase of phrases.values()) phrase.finish();
+    for (const el of loops) el.classList.add("done");
+  });
 }

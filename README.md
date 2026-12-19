@@ -62,7 +62,7 @@ The badge lists them by kind, to apply one by one or all together.
 
 <p align="center"><img src="docs/images/en/list.png" width="640" alt="The list of corrections next to the e-mail, with filters by kind and an Apply all button"></p>
 
-With an AI connected, the sentences you type go to its company. Without one, nothing leaves your computer.
+With an AI connected, the sentences you type go to its company. Without one, nothing you type leaves your computer.
 
 ### 1. Your AI's tool
 

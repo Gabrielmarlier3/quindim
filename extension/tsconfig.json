@@ -19,6 +19,7 @@
     "resolveJsonModule": true
   },
   "include": [
+    "../site/src",
     "src",
     "test",
     "vitest.config.ts"

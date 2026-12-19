@@ -1,0 +1,76 @@
+import { controlCard, doubtCard } from "./cards";
+import { examples } from "./examples";
+import { TryBox, type State } from "./try";
+import { startPhrases } from "./type";
+
+const address = "https://quindim.marliere.dev/";
+const message = "Quindim: corrige acentos e erros de digitação enquanto você escreve. Para instalar, abra no computador:";
+const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+const says: Record<State, string> = {
+  idle: "Português e inglês. Texto colado é só sublinhado.",
+  preparing: "Preparando o corretor…",
+  ready: "Português e inglês. Texto colado é só sublinhado.",
+  installed: "Você já tem o Quindim instalado. É ele que está corrigindo aqui.",
+  unsupported: "",
+};
+
+const withText = `${touch ? "Toque" : "Passe o mouse"} na palavra para ver e desfazer.`;
+
+const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
+
+// Hands the address to another app of the phone, or to the e-mail when the browser has no way to share.
+async function sendLink(): Promise<void> {
+  if (!navigator.share) {
+    location.href = `mailto:?subject=${encodeURIComponent("Quindim")}&body=${encodeURIComponent(`${message} ${address}`)}`;
+    return;
+  }
+  await navigator.share({ title: "Quindim", text: message, url: address }).catch(() => undefined);
+}
+
+// Shows the steps to install to who just started the download.
+function showSteps(event: Event): void {
+  if (!(event.currentTarget as HTMLElement).closest("#instalar")) document.getElementById("instalar")?.scrollIntoView();
+}
+
+function isApplePhone(): boolean {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
+}
+
+// Tells who is on an iPhone that the app is not for it.
+function withdrawAndroid(link: HTMLAnchorElement): void {
+  link.removeAttribute("href");
+  link.setAttribute("aria-disabled", "true");
+  link.textContent = "Ainda não tem para iPhone";
+}
+
+function tell(box: HTMLElement, line: HTMLElement, state: State): void {
+  box.dataset.try = state;
+  line.classList.toggle("is-info", state === "preparing" || state === "installed");
+  line.textContent = says[state];
+  if (state === "preparing") line.prepend(Object.assign(document.createElement("span"), { className: "q-spin" }));
+  if (state === "installed") line.prepend(Object.assign(new Image(22, 22), { src: "/favicon.svg", alt: "" }));
+}
+
+for (const button of all("[data-action=send-link]")) button.addEventListener("click", () => void sendLink());
+for (const link of all("[data-action=install]")) link.addEventListener("click", showSteps);
+if (isApplePhone()) for (const link of all<HTMLAnchorElement>("[data-action=install-android]")) withdrawAndroid(link);
+
+const field = document.getElementById("try");
+if (field instanceof HTMLTextAreaElement) {
+  const around = field.closest<HTMLElement>("[data-try]")!;
+  const line = around.querySelector<HTMLElement>("[data-try-state]")!;
+  const box = new TryBox(field, examples, (state) => tell(around, line, state));
+  field.addEventListener("input", () => around.dataset.try === "ready" && (line.textContent = field.value ? withText : says.ready));
+  let turn = 0;
+  for (const button of all("[data-action=example]")) button.addEventListener("click", () => void box.example(turn++));
+}
+
+const stage = document.querySelector<HTMLElement>("[data-control]");
+if (stage) controlCard(stage);
+const options = document.querySelector<HTMLElement>("[data-options]");
+const sample = document.querySelector("[data-doubt]")?.closest<HTMLElement>(".q-sample");
+if (options && sample) doubtCard(sample, options);
+
+document.documentElement.classList.add("live");
+startPhrases();

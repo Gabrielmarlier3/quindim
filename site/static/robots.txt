@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://quindim.marliere.dev/sitemap.xml

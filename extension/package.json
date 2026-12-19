@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "site": "node ../site/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -14,6 +15,7 @@
     "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
     "jsdom": "^29.1.1",
+    "marked": "^18.4.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

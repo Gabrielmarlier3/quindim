@@ -62,7 +62,7 @@ A bolinha mostra todos por tipo, para aplicar um por um ou todos juntos.
 
 <p align="center"><img src="docs/images/pt-BR/list.png" width="640" alt="A lista de correções ao lado do e-mail, com filtros por tipo e o botão Aplicar todas"></p>
 
-Com uma IA ligada, as frases que você digita vão para a empresa dela. Sem IA, nada sai do seu computador.
+Com uma IA ligada, as frases que você digita vão para a empresa dela. Sem IA, nada do que você digita sai do seu computador.
 
 ### 1. A ferramenta da sua IA
 

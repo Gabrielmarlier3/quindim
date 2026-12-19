@@ -14,8 +14,6 @@ Authorization: Bearer <access key>
 - **Errors:** `401 unauthorized`, `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 subscription_limit` (with `resets_at` when known), `503 billing_guard`, `502 check_failed`.
 - **Health:** `GET /health` answers 200 without a key.
 - **Memory:** with `DATA_DIR`, the server remembers sentences as [How Quindim works](how-it-works.md#what-it-reads-and-sends) describes.
-  - `POST /v1/words` takes the body of `/v1/check` and answers at once, without the AI, with the words that were [all but surely](how-it-works.md#what-it-reads-and-sends) meant to be another.
-  - An issue with `"ask": true`, in any answer, must never be applied without the person asking: its suggestion writes a word of the list in `never.txt`.
   - `POST /v1/forget` with `{"paragraph": "...", "locale": "pt-BR", "original": "amanha"}` forgets a sentence whose fix the person turned down and answers 204.
   - `GET /v1/stats` answers `{"days": 7, "memory": ..., "model": ...}`, the sentences of the last week answered from memory and by the AI.
 

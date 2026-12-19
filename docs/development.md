@@ -19,6 +19,11 @@ cd android
 
 - **Version:** `VERSION` at the root is the only place it is written. The binaries, the extension manifest and the release file names all read it.
 - **Half of the machine:** builds and tests never use more than that.
+- **The word lists:** `lists/` holds what the fixes without the AI read: `data/` goes inside the extension and the app, and `cases.json.gz` holds about 8,700 made-up texts with their right answers.
+  - The search is written three times: `server/internal/words` (Go), `extension/src/words` (TypeScript) and `words/` of the Android app (Kotlin). Go is the reference, and the tests of the other two must give every answer of the cases file. The binary does not carry it.
+  - After changing the algorithm or a list, run `go run ./cmd/gencases` in `server/` and make the same change in the other two. How to rebuild the lists is in [`lists/data/NOTICE.md`](../lists/data/NOTICE.md).
+  - To compare on real texts, `go run ./cmd/gencases -texts <file with one per line> -out <file>.json.gz`, then run the tests of the extension or the app with `QUINDIM_CASES` naming that file.
+  - In Go, `QUINDIM_EVAL_TEXT` names files of real texts and the test writes every swap beside each one, and `QUINDIM_EVAL_WORDS` and `QUINDIM_EVAL_NEVER` do the same for lists of words.
 - **Live tests:** they start real `claude` processes and spend a little of the subscription, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`, in `server/`.
   - `go test -tags live ./internal/agent/` checks one process at a time and reports its times and memory.
   - `go test -tags live ./internal/runner/` checks 36 sentences with 40 known errors through the whole service, in pairs as the clients send them. It fails below 95% or on any edit to a correct sentence; run it after changing the prompt, the schema, the input or the model. It needs `LIVE_CLAUDE_CONFIG_DIR`.

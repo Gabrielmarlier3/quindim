@@ -70,30 +70,24 @@ internal class Texts(private val letters: CharArray, private val ends: IntArray)
     }
 }
 
-// The dictionary of misspellings with a single fix, the frequent words, and the words that only the person may write.
-class Lists internal constructor(
-    private val misspelled: Texts,
-    private val fixes: Texts,
-    internal val words: Texts,
-    internal val quarters: ByteArray,
-    internal val never: Set<String>,
-) {
-    internal val fixer = Fixer(this)
+// The frequent words of a language and the others to leave alone, in order, with how often each frequent one is used, in quarters of a power of two, or -1.
+internal class Listed(val words: Texts, val quarters: ByteArray) {
+    fun quartersOf(word: String): Int = words.find(word).let { if (it < 0) -1 else quarters[it].toInt() }
 
-    internal fun quartersOf(word: String): Int = words.find(word).let { if (it < 0) -1 else quarters[it].toInt() }
-
-    // Whether a lowercase word is one of the frequent Portuguese words.
-    internal fun common(word: String): Boolean = quartersOf(word) >= 0
+    // Whether a lowercase word is one of the frequent ones.
+    fun common(word: String): Boolean = quartersOf(word) >= 0
 
     // Whether a lowercase word is listed only to be left alone.
-    internal fun protects(word: String): Boolean = words.find(word).let { it >= 0 && quarters[it] < 0 }
+    fun protects(word: String): Boolean = words.find(word).let { it >= 0 && quarters[it] < 0 }
+}
 
+// The dictionary of misspellings with a single fix, the frequent words of each language, and the words that only the person may write.
+class Lists internal constructor(private val misspelled: Texts, private val fixes: Texts, internal val portuguese: Fixer, internal val english: Fixer, internal val never: Set<String>) {
     // What the dictionary has for a word: its fix, "" when it has none to be sure of, or null when the word is not there.
-    internal fun listed(word: String): String? = misspelled.find(word).let { if (it < 0) null else fixes[it] }
+    internal fun entry(word: String): String? = misspelled.find(word).let { if (it < 0) null else fixes[it] }
 
     companion object {
-        // Reads the lists gendict wrote. In words.pack each word is how many bytes it shares with the one before, as a letter from A on, the rest of it and, for
-        // a frequent one, how often it is used, in quarters of a power of two.
+        // Reads the lists gendict wrote.
         fun read(never: Set<String>, open: (String) -> InputStream): Lists {
             val misspelled = Texts.Builder()
             val fixes = Texts.Builder()
@@ -105,10 +99,21 @@ class Lists internal constructor(
                     fixes.add(line.subSequence(cut + 1, line.length))
                 }
             }
+            return Lists(
+                misspelled.build(),
+                fixes.build(),
+                Fixer(dev.marliere.proofreader.words.portuguese, listed(open("words.pack")), never),
+                Fixer(dev.marliere.proofreader.words.english, listed(open("english.pack")), never),
+                never,
+            )
+        }
+
+        // Each word is how many bytes it shares with the one before, as a letter from A on, the rest of it and, for a frequent one, how often it is used.
+        private fun listed(packed: InputStream): Listed {
             val words = Texts.Builder()
             var quarters = ByteArray(1 shl 16)
             var size = 0
-            val bytes = GZIPInputStream(open("words.pack")).use { it.readBytes() }
+            val bytes = GZIPInputStream(packed).use { it.readBytes() }
             val word = ByteArray(256)
             var at = 0
             while (at < bytes.size) {
@@ -127,7 +132,7 @@ class Lists internal constructor(
                 if (size == quarters.size) quarters = quarters.copyOf(size * 2)
                 quarters[size++] = often.toByte()
             }
-            return Lists(misspelled.build(), fixes.build(), words.build(), quarters.copyOf(size), never)
+            return Listed(words.build(), quarters.copyOf(size))
         }
     }
 }

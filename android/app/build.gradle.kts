@@ -62,7 +62,10 @@ android {
     }
 
     sourceSets {
-        getByName("main") { java.srcDirs("src/main/kotlin") }
+        getByName("main") {
+            java.srcDirs("src/main/kotlin")
+            assets.srcDirs("../../lists/data")
+        }
         getByName("test") { java.srcDirs("src/test/kotlin") }
     }
 }

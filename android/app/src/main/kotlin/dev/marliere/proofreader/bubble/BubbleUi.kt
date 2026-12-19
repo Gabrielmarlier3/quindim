@@ -242,8 +242,11 @@ fun PanelCard(model: BubbleModel, actions: BubbleActions) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         when (val badge = model.badge) {
-            Badge.Unconfigured -> Problem(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text), actions) {
-                PrimaryButton(stringResource(R.string.fix_open_settings), { actions.openSettings() }, Modifier.fillMaxWidth())
+            Badge.Unconfigured -> {
+                Problem(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text), actions) {
+                    PrimaryButton(stringResource(R.string.fix_open_settings), { actions.openSettings() }, Modifier.fillMaxWidth())
+                }
+                Fixed(palette, model, actions)
             }
             is Badge.Failed -> {
                 Problem(palette, stringResource(R.string.fix_failed_title), errorText(LocalContext.current, badge.error, badge.resetsAt), actions) {

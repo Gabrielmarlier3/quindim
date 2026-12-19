@@ -103,6 +103,8 @@
         <item quantity="other">Conferindo o resto (%1$d de %2$d frases)…</item>
     </plurals>
     <string name="bubble_fixed">Ver o que foi corrigido sozinho</string>
+    <string name="reason_word">Grafia correta da palavra.</string>
+    <string name="reason_typo">Provável erro de digitação.</string>
     <string name="walk_fixed">Corrigidas sozinhas</string>
     <string name="walk_undo">Desfazer</string>
     <string name="walk_ignore_always">Ignorar sempre</string>

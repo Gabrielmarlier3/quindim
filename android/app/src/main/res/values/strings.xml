@@ -105,6 +105,8 @@
         <item quantity="other">Checking the rest (%1$d of %2$d sentences)…</item>
     </plurals>
     <string name="bubble_fixed">See what was fixed on its own</string>
+    <string name="reason_word">Correct spelling of the word.</string>
+    <string name="reason_typo">Likely a typing slip.</string>
     <string name="walk_fixed">Fixed on its own</string>
     <string name="walk_undo">Undo</string>
     <string name="walk_ignore_always">Always ignore</string>

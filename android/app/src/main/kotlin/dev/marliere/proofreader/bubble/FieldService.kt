@@ -139,6 +139,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         if (node != field) {
             forget()
             memory = FixMemory(if (node == blank) "" else facts.text)
+            if (setup.autoFix) quick.execute { Proofreader.lists(this) }
         }
         field = node
         val echo = SystemClock.uptimeMillis() - writtenAt < ECHO && facts.text == replaced
@@ -156,7 +157,7 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     // Asks for the sure fixes of the words just finished, without waiting for the check of the sentences.
     private fun lookUp(node: AccessibilityNodeInfo) {
-        if (!setup.autoFix || !setup.ready) return
+        if (!setup.autoFix) return
         val chunk = finishedChunk(text, caret()) ?: return
         if (chunk.text == looked) return
         looked = chunk.text

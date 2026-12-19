@@ -48,7 +48,6 @@ private fun issuesOf(array: JSONArray?): List<Issue> {
             suggestion = item.optString("suggestion"),
             kind = Kind.of(item.optString("kind")),
             reason = item.optString("reason"),
-            ask = item.optBoolean("ask"),
         ).takeIf { it.start in 0..it.end }
     }
 }
@@ -109,9 +108,6 @@ class CheckClient(
     }
 
     fun check(sentences: List<String>, locale: String): CheckResult = post("/v1/check", sentences, locale)
-
-    // The sure fixes of single words, answered without the model; a server without that route answers as a failure.
-    fun words(text: String, locale: String): CheckResult = post("/v1/words", listOf(text), locale)
 
     private fun post(path: String, sentences: List<String>, locale: String): CheckResult {
         val connection = try {

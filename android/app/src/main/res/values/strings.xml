@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Quindim</string>
-    <string name="tagline">Checks what you type with the AI you already pay for</string>
+    <string name="tagline">Fixes what you type, in any app</string>
     <string name="spell_checker_name">Quindim</string>
     <string name="subtype_pt_br">Portuguese (Brazil)</string>
     <string name="subtype_pt_pt">Portuguese (Portugal)</string>
@@ -29,7 +29,7 @@
     <string name="fix_failed_title">Checking failed</string>
     <string name="fix_retry">Try again</string>
     <string name="fix_setup_title">Set up the server first</string>
-    <string name="fix_setup_text">Quindim checks through a server of your own. Open the app and give its address and access key.</string>
+    <string name="fix_setup_text">Checking a whole passage takes a server of your own. Open the app and give its address and access key.</string>
     <string name="fix_open_settings">Open the settings</string>
     <string name="error_offline">The server did not answer. Check the address and your network.</string>
     <string name="error_dns">The phone could not find the server. Is the VPN, such as Tailscale, on?</string>
@@ -40,8 +40,8 @@
     <string name="error_billing_guard">Checking stopped because claude ran outside the subscription. See the server\'s logs.</string>
     <string name="error_check_failed">Checking failed. Try again.</string>
     <string name="error_resets">%1$s Back at %2$s.</string>
-    <string name="settings_server">Server</string>
-    <string name="settings_server_hint">Quindim checks through a server of your own running quindim serve, reached over your network or VPN.</string>
+    <string name="settings_server">Grammar with your AI (optional)</string>
+    <string name="settings_server_hint">To point out grammar and punctuation too, Quindim uses a server of your own running quindim serve, reached over your network or VPN, with the AI you already pay for. Without one, nothing you type leaves the phone.</string>
     <string name="settings_address">Address</string>
     <string name="settings_key">Access key</string>
     <string name="settings_show">Show</string>
@@ -61,6 +61,7 @@
     <string name="settings_checker_select">Use Quindim</string>
     <string name="settings_checker_adb">Samsung hides the spell checker option. Allow the app to choose it once, from a computer with adb:</string>
     <string name="settings_how">How to use it</string>
+    <string name="settings_how_alone">Write in any app. When you pause, the misspelled words are fixed and get a dashed green line. Tap the bubble to see what changed and undo it.</string>
     <string name="settings_how_underline">Errors are underlined as you write, in apps that use the system spell checker, such as Chrome and most text fields. Tap an underline to replace it. A sentence is underlined once you start the next one.</string>
     <string name="settings_how_menu">To fix a whole passage at once, select it and choose Quindim in the text menu.</string>
     <string name="settings_about">Quindim %1$s, MIT license. An independent project, not affiliated with Anthropic.</string>
@@ -78,7 +79,7 @@
     <string name="background_on">Quindim may run in the background, so it can check while you write in other apps.</string>
     <string name="background_off">Android may put Quindim to sleep or keep it off the internet while you write in other apps, and then nothing gets underlined.</string>
     <string name="background_allow">Allow in the background</string>
-    <string name="bubble_service_description">Underlines the errors Quindim finds in the field you are typing in and shows how many there are in a bubble next to it, checking each sentence again whenever it changes. Tap the bubble to go through them one by one or fix them all at once. It reads only the field you are typing in, never passwords, and saves nothing you type.</string>
+    <string name="bubble_service_description">Fixes accents and typos in the field you are typing in and shows what changed in a bubble next to it, where you can take it back. With a server of your own, it also underlines the errors and shows how many there are. It reads only the field you are typing in, never passwords, and saves nothing you type.</string>
     <string name="bubble_checking">Checking…</string>
     <string name="bubble_clean">All good: no errors found.</string>
     <string name="bubble_failed">Checking failed. Tap to see why.</string>
@@ -91,6 +92,7 @@
     <string name="walk_refused">This field did not take the change. Use the underline or the text menu instead.</string>
     <string name="bubble_title">Bubble</string>
     <string name="bubble_on">The bubble is on: it underlines the errors of the field you type in and shows how many there are next to it.</string>
+    <string name="bubble_on_alone">The bubble is on: it shows up next to the field when something was fixed, for you to see what changed and undo it.</string>
     <string name="bubble_off">The bubble is off. Turn Quindim on in Accessibility, under Installed apps or Installed services.</string>
     <string name="bubble_privacy">It reads only the field you are typing in, never passwords, and saves nothing you type.</string>
     <string name="bubble_restricted">If the switch is grayed out, open this app\'s info, tap ⋮ and Allow restricted settings, then try again.</string>

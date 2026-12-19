@@ -86,9 +86,10 @@ private sealed interface Result {
     data class Problem(val text: String) : Result
 }
 
-// The app's own screen: the server to check through, and whether Android uses Quindim as its spell checker.
+// The app's own screen: the bubble and its fixes and, for who wants grammar, the server to check through and what depends on it.
 class SettingsActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
+    private var ready by mutableStateOf(false)
     private var health by mutableStateOf(HealthState(null, null, null, null))
     private var unrestricted by mutableStateOf(false)
     private var bubbleOn by mutableStateOf(false)
@@ -99,9 +100,11 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Setup(this).tidy()
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 active = isActive()
+                ready = Setup(this).ready
                 health = Health(this).state()
                 unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
                 loadAnswers()
@@ -142,11 +145,13 @@ class SettingsActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Header(palette)
-            ServerCard(palette)
-            CorrectionCard(palette)
-            CheckerCard(palette)
             BubbleCard(palette)
-            BackgroundCard(palette)
+            CorrectionCard(palette)
+            ServerCard(palette)
+            if (ready) {
+                CheckerCard(palette)
+                BackgroundCard(palette)
+            }
             KeptCard(palette, stringResource(R.string.words_title), stringResource(R.string.words_empty), words, { it }) {
                 Setup(this@SettingsActivity).words -= it
                 words = words - it
@@ -155,7 +160,7 @@ class SettingsActivity : ComponentActivity() {
                 Setup(this@SettingsActivity).offApps -= it
                 offApps = offApps - it
             }
-            HealthCard(palette)
+            if (ready) HealthCard(palette)
             HowCard(palette)
         }
     }
@@ -209,6 +214,7 @@ class SettingsActivity : ComponentActivity() {
             }
             address = origin
             setup.save(origin, key.trim())
+            ready = setup.ready
             Proofreader.shared(this).retryNow()
             return true
         }
@@ -276,6 +282,7 @@ class SettingsActivity : ComponentActivity() {
                 setup.autoFix = it
             }
             Text(stringResource(R.string.correction_auto_fix_hint), color = palette.muted, fontSize = 13.sp)
+            if (!ready) return@Panel
             Text(stringResource(R.string.correction_pause, pause / 1000), color = palette.text, fontSize = 14.sp)
             Slider(
                 value = pause,
@@ -338,7 +345,7 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun BubbleCard(palette: Palette) {
         Panel(palette, stringResource(R.string.bubble_title)) {
-            Line(palette, good = bubbleOn, stringResource(if (bubbleOn) R.string.bubble_on else R.string.bubble_off))
+            Line(palette, good = bubbleOn, stringResource(if (!bubbleOn) R.string.bubble_off else if (ready) R.string.bubble_on else R.string.bubble_on_alone))
             Text(stringResource(R.string.bubble_privacy), color = palette.muted, fontSize = 13.sp)
             if (!bubbleOn) {
                 PrimaryButton(stringResource(R.string.bubble_open), { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, Modifier.fillMaxWidth())
@@ -405,9 +412,8 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun HowCard(palette: Palette) {
         Panel(palette, stringResource(R.string.settings_how)) {
-            Text(stringResource(R.string.settings_how_underline), color = palette.muted, fontSize = 13.sp)
-            Text(stringResource(R.string.settings_how_bubble), color = palette.muted, fontSize = 13.sp)
-            Text(stringResource(R.string.settings_how_menu), color = palette.muted, fontSize = 13.sp)
+            val steps = if (ready) listOf(R.string.settings_how_underline, R.string.settings_how_bubble, R.string.settings_how_menu) else listOf(R.string.settings_how_alone)
+            steps.forEach { Text(stringResource(it), color = palette.muted, fontSize = 13.sp) }
             Text(stringResource(R.string.settings_about, BuildConfig.VERSION_NAME), color = palette.muted, fontSize = 12.sp)
         }
     }

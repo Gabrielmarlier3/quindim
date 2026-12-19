@@ -1,8 +1,9 @@
 # Android
 
-A phone cannot run Claude Code, so the app in `android/` checks through a server of your own ([`quindim serve`](server.md)), reached over your network or a VPN such as Tailscale. Only the fixes that need no AI work without one. It runs from Android 10.
+The app in `android/` fixes accents and typos by itself, on the phone, with nothing to set up but the bubble. A phone cannot run Claude Code, so the underlines, grammar and the text menu go through a server of your own ([`quindim serve`](server.md)), reached over your network or a VPN such as Tailscale. It runs from Android 10.
 
-- **Underlines as you type:** the app is a system spell checker.
+- **Without a server:** only the fixes the phone makes alone. The bubble shows up once something was fixed, its panel lists those words, and the app's screen leaves out what depends on a server.
+- **Underlines as you type:** with a server, the app is a system spell checker.
   - In apps that ask Android for one, such as Chrome and most text fields, errors are underlined and the fix is one tap away;
   - a sentence is underlined once you start the next one, because Android sends nothing after the last word;
   - apps with an editor of their own, such as Samsung Notes, do not ask.
@@ -11,7 +12,7 @@ A phone cannot run Claude Code, so the app in `android/` checks through a server
   - Tapping it opens a panel with one error at a time, selected in the field: *Apply* fixes it and moves to the next, *Ignore* skips it, and *Fix all* takes care of the rest.
   - It is an accessibility service, turned on in Android's accessibility settings. It reads only the field being typed in, never a password, and writes no text to the phone. What you decided about the last fields you typed in stays in memory, with their text, until you turn the checking off or Android ends the service. It shares the spell checker's memory, so it asks the server nothing for sentences already checked.
   - A fix replaces the field's text, so the field's own undo forgets what came before it.
-  - *Fix spelling on its own*, off until you turn it on in the app: a word with only one possible fix, or an obvious typo, in Portuguese or English, is swapped by the phone alone, with no server and no network, and so are the other spelling fixes. The word lists take about 9 MB of memory, 2 MB more once you write in English, and only with this on. A swapped word gets a dashed green line, and the panel lists it under *Fixed on its own* with an *Undo* and an *Always ignore* until the field is emptied or the word is edited. [What you decide](how-it-works.md#what-you-decide) holds as in the extension. A suggestion that would write a swear word is never put in on its own nor by *Fix all*.
+  - *Fix spelling on its own*, on from the start in an install with no server and off until you turn it on in one that has a server: a word with only one possible fix, or an obvious typo, in Portuguese or English, is swapped by the phone alone, with no server and no network, and so are the other spelling fixes. The word lists take about 9 MB of memory, 2 MB more once you write in English, and only with this on. A swapped word gets a dashed green line, and the panel lists it under *Fixed on its own* with an *Undo* and an *Always ignore* until the field is emptied or the word is edited. [What you decide](how-it-works.md#what-you-decide) holds as in the extension. A suggestion that would write a swear word is never put in on its own nor by *Fix all*.
   - *When a swap goes in:* at your first pause of a little over a second. Writing in another app's field makes the keyboard start over, and a letter typed at that very moment would be lost, so nothing is written between one letter and the next.
   - *Fields with formatting* (bold, links, a mention such as "@name") are only underlined, since writing in them would lose it: use the keyboard there.
   - *Apps built with Jetpack Compose* may show no bubble: Android tells the service only of the frame around their fields.
@@ -30,7 +31,7 @@ adb shell pm grant dev.marliere.proofreader android.permission.WRITE_SECURE_SETT
 ```
 
 - **Signing:** the APK in the releases is signed with Quindim's own key. A build from source is signed with the computer's Android debug key, unless `~/.config/proofreader/android-release.properties` (or the file named by `PROOFREADER_ANDROID_SIGNING`) gives a keystore with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Android refuses an update signed with another key, so moving between the two takes an uninstall.
-- **Setup:** open the app, give the server's address and access key, use *Test*, then *Use Quindim*. Samsung hides the choice of spell checker, so the app makes it with the permission granted above.
+- **Setup:** open the app and turn the bubble on. For grammar, give the server's address and access key, use *Test*, then *Use Quindim*. Samsung hides the choice of spell checker, so the app makes it with the permission granted above.
   - *Allow in the background* lets it check while other apps are on screen, since Android may otherwise put it to sleep or keep it off the network.
   - The *How it is working* card says when Android last asked for a check and how the server answered, or why it failed. It keeps no text.
   - *Open Accessibility* leads to the bubble's switch, under *Installed apps* (or *Installed services* on older Samsung phones). Android 13 and later may gray it out for an app installed by adb: open the app's info, tap ⋮, *Allow restricted settings*, and try again. `adb shell appops set dev.marliere.proofreader ACCESS_RESTRICTED_SETTINGS allow` does the same from the computer.

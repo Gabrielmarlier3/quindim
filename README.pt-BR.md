@@ -97,28 +97,32 @@ Clique no botão do Quindim, depois em **Conectar uma IA** e em **Este computado
 
 ## No celular (Android)
 
-O app de Android mostra uma bolinha com o número de erros ao lado do campo em que você digita, em qualquer app, e sublinha os erros. Toque na bolinha para ver um por um ou corrigir todos.
+O app de Android corrige acentos e erros de digitação dentro dos outros apps, com o teclado que você já usa. Quando você faz uma pausa, as palavras erradas são trocadas e ganham um tracejado verde, e uma bolinha ao lado do campo mostra o que mudou, com **Desfazer** em cada palavra. É tudo no próprio celular: nada do que você digita é enviado.
+
+1. No celular, baixe o [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
+2. Ligue a bolinha: abra o Quindim, toque em **Abrir Acessibilidade**, depois em Quindim em *Apps instalados* (ou *Serviços instalados*), e ative. No Android 13 em diante, se a chave estiver cinza, abra as informações do app, toque em ⋮, escolha **Permitir configurações restritas** e tente de novo.
+
+   <img src="docs/images/pt-BR/phone-accessibility.png" width="360" alt="A página de acessibilidade do Android para o Quindim, ativada">
+
+Pronto. A correção já vem ligada.
+
+### Gramática no celular
+
+Para sublinhar os erros e apontar também gramática e pontuação, o app precisa de **um servidor seu** rodando o `quindim serve`, com a IA que você já assina: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
 
 <p align="center">
   <img src="docs/images/pt-BR/phone-bubble.png" width="360" align="top" alt="Uma mensagem no celular com erros sublinhados e a bolinha mostrando 8">
   <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
 </p>
 
-Celular não roda essas ferramentas, então o app precisa de **um servidor seu** rodando o `quindim serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
-
-1. No celular, baixe o [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
-2. Abra o Quindim, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
+1. No app, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
 
    <img src="docs/images/pt-BR/phone-settings.png" width="360" alt="A configuração de servidor do app, com um endereço de exemplo">
 
-3. Toque em **Permitir em segundo plano**, para ele continuar conferindo enquanto você usa outros apps.
-4. Ligue a bolinha: toque em **Abrir Acessibilidade**, depois em Quindim em *Apps instalados* (ou *Serviços instalados*), e ative. No Android 13 em diante, se a chave estiver cinza, abra as informações do app, toque em ⋮, escolha **Permitir configurações restritas** e tente de novo.
+2. Toque em **Permitir em segundo plano**, para ele continuar conferindo enquanto você usa outros apps.
+3. Reinicie o celular uma vez.
 
-   <img src="docs/images/pt-BR/phone-accessibility.png" width="360" alt="A página de acessibilidade do Android para o Quindim, ativada">
-
-5. Reinicie o celular uma vez.
-
-O app também pode ser o corretor ortográfico do celular e corrigir um trecho selecionado pelo menu de texto. [Mais sobre o app de Android](docs/android.md) (em inglês).
+Com um servidor, o app também pode ser o corretor ortográfico do celular e corrigir um trecho selecionado pelo menu de texto. [Mais sobre o app de Android](docs/android.md) (em inglês).
 
 ## Perguntas
 

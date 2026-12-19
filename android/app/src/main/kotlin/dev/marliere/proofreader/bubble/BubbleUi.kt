@@ -88,7 +88,6 @@ sealed interface Badge {
     data object Checking : Badge
     data class Count(val count: Int, val pending: Boolean = false) : Badge
     data class Failed(val error: String, val resetsAt: String?) : Badge
-    data object Unconfigured : Badge
     data object Clean : Badge
 }
 
@@ -114,7 +113,6 @@ interface BubbleActions {
     fun fixAll()
     fun close()
     fun retry()
-    fun openSettings()
     fun undo(fix: Fix)
     fun ignoreFix(fix: Fix)
     fun ignoreAlways()
@@ -243,12 +241,6 @@ fun PanelCard(model: BubbleModel, actions: BubbleActions) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         when (val badge = model.badge) {
-            Badge.Unconfigured -> {
-                Problem(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text), actions) {
-                    PrimaryButton(stringResource(R.string.fix_open_settings), { actions.openSettings() }, Modifier.fillMaxWidth())
-                }
-                Fixed(palette, model, actions)
-            }
             is Badge.Failed -> {
                 Problem(palette, stringResource(R.string.fix_failed_title), errorText(LocalContext.current, badge.error, badge.resetsAt), actions) {
                     SecondaryButton(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.fillMaxWidth())
@@ -263,26 +255,30 @@ fun PanelCard(model: BubbleModel, actions: BubbleActions) {
     }
 }
 
-// The panel with no error to show: whether the check is still on, and what was fixed on its own.
+// The panel with no error to show: whether the check is still on, when there is a server to check, and what was fixed on its own.
 @Composable
 private fun Waiting(palette: Palette, model: BubbleModel, actions: BubbleActions) {
-    val checking = model.progress?.complete == false
+    val title = when (model.progress?.complete) {
+        null -> R.string.walk_fixed
+        false -> R.string.bubble_checking
+        true -> R.string.bubble_clean
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            stringResource(if (checking) R.string.bubble_checking else R.string.bubble_clean),
+            stringResource(title),
             color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
         )
         GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close), filled = false) { actions.close() }
     }
-    Fixed(palette, model, actions)
+    Fixed(palette, model, actions, titled = model.progress == null)
 }
 
 // The words swapped on their own, the latest first, each with its way back.
 @Composable
-private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions, refused: Boolean = model.refused) {
+private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions, refused: Boolean = model.refused, titled: Boolean = false) {
     if (model.fixes.isEmpty()) return
     if (refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
-    Text(stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    if (!titled) Text(stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     for (fix in model.fixes.asReversed()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${fix.original} → ${fix.suggestion}", color = palette.text, fontSize = 15.sp, modifier = Modifier.weight(1f))

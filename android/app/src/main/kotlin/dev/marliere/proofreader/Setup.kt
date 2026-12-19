@@ -41,9 +41,10 @@ class Setup(context: Context) {
         get() = prefs.getStringSet("off_apps", null).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet("off_apps", value).apply()
 
-    // Drops the list an older version kept of the fixes turned down.
+    // Drops the list an older version kept of the fixes turned down, and has the fixes on from the start for who has no server.
     fun tidy() {
         if (prefs.contains("declined")) prefs.edit().remove("declined").apply()
+        if (!prefs.contains("auto_fix")) autoFix = !ready
     }
 
     fun save(serverUrl: String, accessKey: String) {

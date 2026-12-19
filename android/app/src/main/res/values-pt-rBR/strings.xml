@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tagline">Corrige o que você digita com a IA que você já assina</string>
+    <string name="tagline">Corrige o que você digita, em qualquer app</string>
     <string name="subtype_pt_br">Português (Brasil)</string>
     <string name="subtype_pt_pt">Português (Portugal)</string>
     <string name="subtype_en_us">Inglês (Estados Unidos)</string>
@@ -27,7 +27,7 @@
     <string name="fix_failed_title">A correção falhou</string>
     <string name="fix_retry">Tentar de novo</string>
     <string name="fix_setup_title">Configure o servidor primeiro</string>
-    <string name="fix_setup_text">O Quindim corrige por um servidor seu. Abra o app e informe o endereço e a chave de acesso.</string>
+    <string name="fix_setup_text">Corrigir um trecho inteiro precisa de um servidor seu. Abra o app e informe o endereço e a chave de acesso.</string>
     <string name="fix_open_settings">Abrir as configurações</string>
     <string name="error_offline">O servidor não respondeu. Confira o endereço e a sua rede.</string>
     <string name="error_dns">O telefone não achou o servidor. A VPN, como o Tailscale, está ligada?</string>
@@ -38,8 +38,8 @@
     <string name="error_billing_guard">As correções pararam porque o claude rodou fora da assinatura. Veja os logs do servidor.</string>
     <string name="error_check_failed">A correção falhou. Tente de novo.</string>
     <string name="error_resets">%1$s Volta às %2$s.</string>
-    <string name="settings_server">Servidor</string>
-    <string name="settings_server_hint">O Quindim corrige por um servidor seu rodando quindim serve, alcançado pela sua rede ou VPN.</string>
+    <string name="settings_server">Gramática com a sua IA (opcional)</string>
+    <string name="settings_server_hint">Para apontar também gramática e pontuação, o Quindim usa um servidor seu rodando quindim serve, alcançado pela sua rede ou VPN, com a IA que você já assina. Sem ele, nada do que você digita sai do celular.</string>
     <string name="settings_address">Endereço</string>
     <string name="settings_key">Chave de acesso</string>
     <string name="settings_show">Mostrar</string>
@@ -59,6 +59,7 @@
     <string name="settings_checker_select">Usar o Quindim</string>
     <string name="settings_checker_adb">A Samsung esconde a opção de corretor ortográfico. Deixe o app escolhê-la uma vez, de um computador com o adb:</string>
     <string name="settings_how">Como usar</string>
+    <string name="settings_how_alone">Escreva em qualquer app. Quando você faz uma pausa, as palavras erradas são corrigidas e ganham um tracejado verde. Toque na bolinha para ver o que mudou e desfazer.</string>
     <string name="settings_how_underline">Os erros ficam sublinhados enquanto você escreve, nos apps que usam o corretor do sistema, como o Chrome e a maioria dos campos de texto. Toque no sublinhado para trocar. Uma frase é sublinhada quando você começa a próxima.</string>
     <string name="settings_how_menu">Para corrigir um trecho inteiro de uma vez, selecione o texto e escolha Quindim no menu de texto.</string>
     <string name="settings_about">Quindim %1$s, licença MIT. Projeto independente, sem ligação com a Anthropic.</string>
@@ -76,7 +77,7 @@
     <string name="background_on">O Quindim pode rodar em segundo plano, então corrige enquanto você escreve em outros apps.</string>
     <string name="background_off">O Android pode pôr o Quindim para dormir ou deixá-lo sem internet enquanto você escreve em outros apps, e aí nada é sublinhado.</string>
     <string name="background_allow">Permitir em segundo plano</string>
-    <string name="bubble_service_description">Sublinha os erros que o Quindim acha no campo em que você digita e mostra quantos há numa bolinha ao lado, conferindo de novo cada frase sempre que ela muda. Toque na bolinha para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não grava nada do que você digita.</string>
+    <string name="bubble_service_description">Corrige acentos e erros de digitação no campo em que você digita e mostra numa bolinha ao lado o que mudou, para você desfazer. Com um servidor seu, também sublinha os erros e mostra quantos há. Lê só o campo em que você está digitando, nunca senhas, e não grava nada do que você digita.</string>
     <string name="bubble_checking">Conferindo…</string>
     <string name="bubble_clean">Tudo certo: nenhum erro encontrado.</string>
     <string name="bubble_failed">A correção falhou. Toque para ver o motivo.</string>
@@ -89,6 +90,7 @@
     <string name="walk_refused">Este campo não aceitou a troca. Use o sublinhado ou o menu de texto.</string>
     <string name="bubble_title">Bolinha</string>
     <string name="bubble_on">A bolinha está ligada: ela sublinha os erros do campo em que você digita e mostra quantos há ao lado dele.</string>
+    <string name="bubble_on_alone">A bolinha está ligada: ela aparece ao lado do campo quando algo foi corrigido, para você ver o que mudou e desfazer.</string>
     <string name="bubble_off">A bolinha está desligada. Ligue o Quindim em Acessibilidade, em Apps instalados ou Serviços instalados.</string>
     <string name="bubble_privacy">Ela lê só o campo em que você está digitando, nunca senhas, e não grava nada do que você digita.</string>
     <string name="bubble_restricted">Se a chave estiver cinza, abra as informações deste app, toque em ⋮ e em Permitir configurações restritas, e tente de novo.</string>

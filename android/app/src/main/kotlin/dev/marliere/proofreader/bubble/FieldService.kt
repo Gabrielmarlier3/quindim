@@ -1,7 +1,6 @@
 package dev.marliere.proofreader.bubble
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
@@ -17,7 +16,6 @@ import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.graphics.toArgb
 import dev.marliere.proofreader.BuildConfig
 import dev.marliere.proofreader.Proofreader
-import dev.marliere.proofreader.SettingsActivity
 import dev.marliere.proofreader.Setup
 import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
@@ -299,7 +297,6 @@ class FieldService : AccessibilityService(), BubbleActions {
         main.removeCallbacks(check)
         if (!setup.ready) {
             show()
-            model.badge = Badge.Unconfigured
             place()
             return
         }
@@ -324,8 +321,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         model.text = text
         model.issues = without(apart(found + kept), setup.words).filter(memory::shows)
         model.index = keepOpen(model.issues, open)
-        model.progress = progress
-        if (model.badge == Badge.Unconfigured && !setup.ready) return
+        model.progress = progress.takeIf { setup.ready }
         val previous = model.badge
         model.badge = nextBadge(previous, model.issues.size, progress, asked == text, shared.lastFailure)
         if (model.badge == Badge.Clean && previous != Badge.Clean) {
@@ -333,7 +329,7 @@ class FieldService : AccessibilityService(), BubbleActions {
             main.postDelayed(fade, CLEAN_SHOWN)
         }
         val quiet = model.badge == Badge.Hidden || model.badge == Badge.Clean
-        if (panelOpen && quiet && model.issues.isEmpty() && memory.fixes.isEmpty() && progress.complete) closePanel()
+        if (panelOpen && quiet && model.issues.isEmpty() && memory.fixes.isEmpty() && model.progress?.complete != false) closePanel()
     }
 
     // Leaves nothing of what was typed in memory, once the person turns the checking off.
@@ -484,7 +480,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun open() {
         if (field == null) return
         show()
-        val problem = model.badge is Badge.Failed || model.badge == Badge.Unconfigured
+        val problem = model.badge is Badge.Failed
         if (!problem && model.issues.isEmpty() && memory.fixes.isEmpty() && model.progress?.complete != false) return place()
         model.index = 0
         model.refused = false
@@ -555,11 +551,5 @@ class FieldService : AccessibilityService(), BubbleActions {
         shared.retryNow()
         closePanel()
         check()
-    }
-
-    override fun openSettings() {
-        closePanel()
-        place()
-        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

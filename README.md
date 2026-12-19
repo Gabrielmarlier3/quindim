@@ -97,28 +97,32 @@ Click the Quindim button, then **Connect an AI** and **This computer**, and let 
 
 ## On your phone (Android)
 
-The Android app shows a bubble with the number of mistakes next to the field you type in, in any app, and underlines them. Tap the bubble to go through them one at a time or fix them all.
+The Android app fixes accents and typos inside your other apps, with the keyboard you already use. When you pause, the misspelled words are swapped and get a dashed green line, and a bubble next to the field shows what changed, with an **Undo** for each word. It all happens on the phone: nothing you type is sent.
+
+1. On the phone, download [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) and open it. Android asks you to allow installs from the browser. If Play Protect warns about an unknown app, install it anyway.
+2. Turn the bubble on: open Quindim, tap **Open Accessibility**, then Quindim under *Installed apps* (or *Installed services*), and switch it on. On Android 13 and later, if the switch is grayed out, open the app's info, tap ⋮, choose **Allow restricted settings** and try again.
+
+   <img src="docs/images/en/phone-accessibility.png" width="360" alt="Android's accessibility page for Quindim, switched on">
+
+That's it. The fixes are already on.
+
+### Grammar on your phone
+
+To underline mistakes and point out grammar and punctuation too, the app needs **a server of your own** running `quindim serve`, with the AI you already pay for: a computer at home or a small cloud server, reached over your network or a VPN such as Tailscale. [Setting up the server](docs/server.md).
 
 <p align="center">
   <img src="docs/images/en/phone-bubble.png" width="360" align="top" alt="A message on the phone with mistakes underlined and a bubble showing 3">
   <img src="docs/images/en/phone-panel.png" width="360" align="top" alt="The bubble's panel showing one mistake, with Apply, Ignore and Fix all 3">
 </p>
 
-A phone can't run these tools, so the app needs **a server of your own** running `quindim serve`: a computer at home or a small cloud server, reached over your network or a VPN such as Tailscale. [Setting up the server](docs/server.md).
-
-1. On the phone, download [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) and open it. Android asks you to allow installs from the browser. If Play Protect warns about an unknown app, install it anyway.
-2. Open Quindim, enter your server's address and access key, tap **Test** and then **Save**.
+1. In the app, enter your server's address and access key, tap **Test** and then **Save**.
 
    <img src="docs/images/en/phone-settings.png" width="360" alt="The app's server settings, with an example address">
 
-3. Tap **Allow in the background**, so it keeps checking while you use other apps.
-4. Turn the bubble on: tap **Open Accessibility**, then Quindim under *Installed apps* (or *Installed services*), and switch it on. On Android 13 and later, if the switch is grayed out, open the app's info, tap ⋮, choose **Allow restricted settings** and try again.
+2. Tap **Allow in the background**, so it keeps checking while you use other apps.
+3. Restart the phone once.
 
-   <img src="docs/images/en/phone-accessibility.png" width="360" alt="Android's accessibility page for Quindim, switched on">
-
-5. Restart the phone once.
-
-The app can also be the phone's spell checker and fix a selected passage from the text menu. [More about the Android app](docs/android.md).
+With a server, the app can also be the phone's spell checker and fix a selected passage from the text menu. [More about the Android app](docs/android.md).
 
 ## Questions
 

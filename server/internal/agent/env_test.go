@@ -18,6 +18,8 @@ func TestSessionEnvDropsEverySignInThatIsNotTheLogin(t *testing.T) {
 		"CLAUDE_CODE_SIMPLE=1",
 		"CLAUDE_CONFIG_DIR=/home/someone/.claude-work",
 		"DISABLE_AUTOUPDATER=0",
+		"CLAUDE_CODE_EFFORT_LEVEL=max",
+		"CLAUDE_CODE_EXTRA_BODY={}",
 		"=C:=C:\\Users\\someone",
 	}
 	env := SessionEnv(session, "/home/someone/.claude-personal")
@@ -28,7 +30,7 @@ func TestSessionEnvDropsEverySignInThatIsNotTheLogin(t *testing.T) {
 	}
 	for _, pair := range env {
 		upper := strings.ToUpper(pair)
-		if strings.HasPrefix(upper, "ANTHROPIC_") || strings.HasPrefix(upper, "CLAUDE_CODE_OAUTH_TOKEN") || strings.HasPrefix(upper, "CLAUDE_CODE_USE_") || strings.HasPrefix(upper, "CLAUDE_CODE_SIMPLE") || pair == "DISABLE_AUTOUPDATER=0" || pair == "CLAUDE_CONFIG_DIR=/home/someone/.claude-work" {
+		if strings.HasPrefix(upper, "ANTHROPIC_") || strings.HasPrefix(upper, "CLAUDE_CODE_OAUTH_TOKEN") || strings.HasPrefix(upper, "CLAUDE_CODE_USE_") || strings.HasPrefix(upper, "CLAUDE_CODE_SIMPLE") || strings.HasPrefix(upper, "CLAUDE_CODE_EFFORT") || strings.HasPrefix(upper, "CLAUDE_CODE_EXTRA") || pair == "DISABLE_AUTOUPDATER=0" || pair == "CLAUDE_CONFIG_DIR=/home/someone/.claude-work" {
 			t.Errorf("environment keeps %q", pair)
 		}
 	}

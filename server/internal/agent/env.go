@@ -16,10 +16,13 @@ var Quiet = []string{
 
 var signInOverrides = []string{"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_SIMPLE", "CLAUDE_CONFIG_DIR"}
 
-// SessionEnv keeps the user's session variables for claude, minus every one that signs in or bills another way than the login.
+// requestOverrides holds the variables that would change what a check asks or how long it insists.
+var requestOverrides = []string{"CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_RETRY_WATCHDOG", "CLAUDE_CODE_EXTRA_BODY"}
+
+// SessionEnv keeps the user's session variables for claude, minus every one that signs in or bills another way than the login, or changes the check.
 func SessionEnv(session []string, configDir string) []string {
 	dropped := map[string]bool{}
-	for _, name := range signInOverrides {
+	for _, name := range append(append([]string{}, signInOverrides...), requestOverrides...) {
 		dropped[name] = true
 	}
 	for _, pair := range Quiet {

@@ -68,6 +68,7 @@ type conn struct {
 	replies map[int64]chan message
 	threads map[string]chan message
 	limits  rateLimits
+	refused bool
 	done    chan struct{}
 	err     error
 }
@@ -78,7 +79,30 @@ type rateLimits struct {
 	Credits   *struct {
 		HasCredits bool `json:"hasCredits"`
 	} `json:"credits"`
+	LimitID              *string `json:"limitId"`
 	RateLimitReachedType *string `json:"rateLimitReachedType"`
+}
+
+// merge takes in an update, which leaves out what did not change, unless it is about another limit.
+func (r *rateLimits) merge(update rateLimits) {
+	if r.LimitID != nil && update.LimitID != nil && *r.LimitID != *update.LimitID {
+		return
+	}
+	if r.LimitID == nil {
+		r.LimitID = update.LimitID
+	}
+	if update.Primary != nil {
+		r.Primary = update.Primary
+	}
+	if update.Secondary != nil {
+		r.Secondary = update.Secondary
+	}
+	if update.Credits != nil {
+		r.Credits = update.Credits
+	}
+	if update.RateLimitReachedType != nil {
+		r.RateLimitReachedType = update.RateLimitReachedType
+	}
 }
 
 type window struct {
@@ -100,7 +124,7 @@ func (s *Server) Check(ctx context.Context, input string) (json.RawMessage, erro
 	if err != nil {
 		return nil, err
 	}
-	if err := c.limit(); err != nil {
+	if err := c.allow(ctx); err != nil {
 		return nil, err
 	}
 	var thread struct {
@@ -232,28 +256,45 @@ func (c *conn) open(ctx context.Context) error {
 	if account.Account.Type != "chatgpt" {
 		return fmt.Errorf("%w: codex is signed in with %q", backend.ErrBilling, account.Account.Type)
 	}
-	var limits struct {
-		RateLimits rateLimits `json:"rateLimits"`
-	}
-	if err := c.call(ctx, "account/rateLimits/read", map[string]any{}, &limits); err == nil {
-		c.mu.Lock()
-		c.limits = limits.RateLimits
-		c.mu.Unlock()
-	}
+	c.readLimits(ctx)
 	return nil
 }
 
-// limit refuses a check once a window of the plan is used up, so codex never moves on to purchased credits.
+// readLimits asks how much of the plan is used and whether it still covers a check.
+func (c *conn) readLimits(ctx context.Context) {
+	var limits struct {
+		RateLimits           rateLimits `json:"rateLimits"`
+		OrdinaryUsageAllowed *bool      `json:"ordinaryUsageAllowed"`
+	}
+	if err := c.call(ctx, "account/rateLimits/read", map[string]any{}, &limits); err != nil {
+		return
+	}
+	c.mu.Lock()
+	c.limits = limits.RateLimits
+	c.refused = limits.OrdinaryUsageAllowed != nil && !*limits.OrdinaryUsageAllowed
+	c.mu.Unlock()
+}
+
+// allow refuses a check once the plan no longer covers it, asking again first, since updates never say that a limit is over.
+func (c *conn) allow(ctx context.Context) error {
+	if c.limit() == nil {
+		return nil
+	}
+	c.readLimits(ctx)
+	return c.limit()
+}
+
+// limit says whether a window of the plan is used up, so codex never moves on to purchased credits.
 func (c *conn) limit() error {
 	c.mu.Lock()
-	limits := c.limits
+	limits, refused := c.limits, c.refused
 	c.mu.Unlock()
 	for _, w := range []*window{limits.Primary, limits.Secondary} {
 		if w != nil && w.UsedPercent >= fullUse {
 			return &backend.LimitError{ResetsAt: resetTime(w.ResetsAt)}
 		}
 	}
-	if limits.RateLimitReachedType != nil {
+	if refused || limits.RateLimitReachedType != nil {
 		return &backend.LimitError{ResetsAt: resetTime(limits.Primary.resets())}
 	}
 	return nil
@@ -458,7 +499,7 @@ func (c *conn) route(m message) {
 		}
 		if json.Unmarshal(m.Params, &update) == nil {
 			c.mu.Lock()
-			c.limits = update.RateLimits
+			c.limits.merge(update.RateLimits)
 			c.mu.Unlock()
 		}
 	case m.Method == "item/started" || m.Method == "item/completed" || m.Method == "turn/completed":

@@ -207,6 +207,9 @@ func statusOf(cfg install.Config, cfgErr error) hostStatus {
 				state = backendState{Name: name, Problem: "signed_out"}
 			}
 		case backend.Antigravity:
+			if install.AgySignedOut(binary) {
+				state = backendState{Name: name, Problem: "signed_out"}
+			}
 		default:
 			state = backendState{Name: name, Problem: "unsupported"}
 		}

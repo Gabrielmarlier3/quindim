@@ -79,7 +79,11 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 		}
 		switch req.Type {
 		case "status":
-			send(reply{ID: req.ID, OK: true, Status: h.Status()})
+			wg.Add(1)
+			safe.Go("native status", func() {
+				defer wg.Done()
+				send(reply{ID: req.ID, OK: true, Status: h.Status()})
+			})
 		case "forget":
 			service := h.service(req.Backend)
 			if service == nil {

@@ -1,6 +1,6 @@
 # The `codex app-server` contract
 
-What `server/internal/codex` relies on, checked against codex-cli 0.166.0 on a ChatGPT Free account, December 2026. The captured session is `testdata/codex-check.json`.
+What `server/internal/codex` relies on, checked against codex-cli 0.166.0, 0.175.0 and 0.179.0, December 2026. The captured session is `testdata/codex-check.json`.
 
 ```
 codex app-server -c forced_login_method="chatgpt" -c project_doc_max_bytes=0 -c web_search="disabled" -c otel.metrics_exporter="none" --disable <feature>…
@@ -13,7 +13,7 @@ codex app-server -c forced_login_method="chatgpt" -c project_doc_max_bytes=0 -c 
 | `thread/start` takes `ephemeral`, `baseInstructions`, `model`, `approvalPolicy`, `sandbox` and `cwd`, and answers the `model`, `modelProvider` and `instructionSources` it used. With `project_doc_max_bytes=0` and an empty working directory, `instructionSources` is empty. | The live session. |
 | Without `model`, a thread takes the person's default model, which a Free plan cannot use: the turn fails. So the model is always given. | A live run without it. |
 | `turn/start` takes `outputSchema` and `effort`. The final `agentMessage` of the turn is the JSON of the schema, and `turn/completed` carries `status` and, on failure, an `error` with `codexErrorInfo` (`usageLimitExceeded`, `rateLimitExceeded`, `unauthorized`, …). | The live session and the generated schema. |
-| `account/rateLimits/updated` and `account/rateLimits/read` give the `usedPercent` and `resetsAt` of each plan window and whether the account has purchased credits. | The live session. |
+| `account/rateLimits/updated` and `account/rateLimits/read` give the `usedPercent` and `resetsAt` of each plan window and whether the account has purchased credits. An update leaves out what did not change and may be about another `limitId`, so it is merged; `ordinaryUsageAllowed`, only in the answer to `read`, says whether the plan still covers a check, so a limit is read again before it refuses one. | The live session, and `generate-json-schema` of 0.179.0. |
 | Every feature that gives the model a tool is on by default (`shell_tool`, `unified_exec`, `browser_use`, `computer_use`, `apps`, `plugins`, `image_generation`, …); `--disable` turns each one off. Turning them off took a check from about 8,300 to 5,900 input tokens. | `codex features list`, and two live runs. |
-| `gpt-6-luna` at `low` effort caught 37 of the 40 known errors of the live test; at `medium`, 39 in two runs, about 4 s a check. | `go test -tags live ./internal/runner/` with `LIVE_AI_BACKEND=codex`. |
+| `gpt-6-luna` at `low` effort caught 37 of the 40 known errors of the live test; at `medium`, 38 or 39 in eight runs, about 4 s a check. One run of 0.175.0 also flagged the comma of a correct sentence. | `go test -tags live ./internal/runner/` with `LIVE_AI_BACKEND=codex`. |
 | `codex login status` writes `Logged in using ChatGPT`, `API key configured` or `Not logged in`. | A live run. |

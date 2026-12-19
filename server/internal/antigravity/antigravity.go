@@ -33,11 +33,11 @@ var ErrTool = errors.New("antigravity: the agent took a step other than answerin
 // allowedSteps are the only steps an answer takes.
 var allowedSteps = map[string]bool{"user_input": true, "agent_response": true, "finish": true}
 
-// settings is the only configuration agy reads: every tool denied, no telemetry, and no setting that would bill a Google Cloud project, an API key or purchased credits.
+// settings is the only configuration agy reads: the mode that asks first, every tool denied, and no setting that would bill a Google Cloud project, an API key or purchased credits.
 const settings = `{
-  "enableTelemetry": false,
+  "agentMode": "",
   "permissions": {
-    "deny": ["command(*)", "read_file(*)", "write_file(*)", "edit_file(*)", "mcp(*)", "browser(*)", "web_fetch(*)", "web_search(*)"]
+    "deny": ["command(*)", "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "mcp(*)"]
   }
 }
 `
@@ -67,6 +67,7 @@ type event struct {
 	Result *struct {
 		Status           string          `json:"status"`
 		Response         string          `json:"response"`
+		Error            string          `json:"error"`
 		StructuredOutput json.RawMessage `json:"structured_output"`
 	} `json:"result"`
 }
@@ -161,7 +162,7 @@ func (p *Process) Check(ctx context.Context, input string) (json.RawMessage, err
 				return nil, fmt.Errorf("%w: %s", ErrTool, e.StepUpdate.StepType)
 			case e.Result != nil:
 				if e.Result.Status != "SUCCESS" {
-					return nil, failure("reported "+e.Result.Status, e.Result.Response+" "+p.stderr.String())
+					return nil, failure("reported "+e.Result.Status, strings.Join([]string{e.Result.Error, e.Result.Response, p.stderr.String()}, " "))
 				}
 				if len(e.Result.StructuredOutput) == 0 || string(e.Result.StructuredOutput) == "null" {
 					return nil, fmt.Errorf("antigravity: no structured output: %q", e.Result.Response)
@@ -178,7 +179,7 @@ func failure(what, said string) error {
 	switch {
 	case strings.Contains(lower, "quota") || strings.Contains(lower, "rate limit") || strings.Contains(lower, "resource_exhausted"):
 		return &backend.LimitError{}
-	case strings.Contains(lower, "authentication required") || strings.Contains(lower, "not signed in") || strings.Contains(lower, "login"):
+	case strings.Contains(lower, "authentication required") || strings.Contains(lower, "authentication failed") || strings.Contains(lower, "not signed in") || strings.Contains(lower, "login"):
 		return fmt.Errorf("antigravity: agy is not signed in: %s", strings.TrimSpace(said))
 	}
 	return fmt.Errorf("antigravity: agy %s: %s", what, strings.TrimSpace(said))

@@ -10,7 +10,9 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 
+	"proofreader/internal/antigravity"
 	"proofreader/internal/backend"
 	"proofreader/internal/codex"
 )
@@ -88,12 +90,26 @@ func knownToolPaths(command, home string) []string {
 	return paths
 }
 
+// AgySignedOut says whether agy has no Google sign-in. Before 1.5.28 it had no way to tell, and counts as signed in.
+func AgySignedOut(binary string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, binary, "login", "--status")
+	cmd.Env = append(antigravity.SessionEnv(os.Environ()), "AGY_CLI_DISABLE_AUTO_UPDATE=true")
+	cmd.WaitDelay = time.Second
+	hide(cmd)
+	out, err := cmd.CombinedOutput()
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 1 && ctx.Err() == nil && !strings.Contains(string(out), "unexpected argument")
+}
+
 // CodexLogin reads how codex is signed in, without spending usage: "chatgpt", "api_key" or "signed_out".
 func CodexLogin(binary string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary, "login", "status")
 	cmd.Env = codex.SessionEnv(os.Environ())
+	cmd.WaitDelay = time.Second
 	hide(cmd)
 	var out bytes.Buffer
 	cmd.Stdout = &out

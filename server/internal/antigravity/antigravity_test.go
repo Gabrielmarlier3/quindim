@@ -46,7 +46,9 @@ func fake() {
 		case which == "other model" && strings.Contains(line, `"event": "init"`):
 			line = strings.Replace(line, `"permission_mode"`, `"model": "gemini-4-carbon", "permission_mode"`, 1)
 		case which == "quota" && strings.Contains(line, `"event": "result"`):
-			line = `{"event": "result", "result": {"status": "ERROR", "response": "RESOURCE_EXHAUSTED: weekly quota reached"}}`
+			line = `{"event": "result", "result": {"status": "ERROR", "response": "", "error": "RESOURCE_EXHAUSTED: weekly quota reached"}}`
+		case which == "signed out" && strings.Contains(line, `"event": "result"`):
+			line = `{"event": "result", "result": {"status": "ERROR", "response": "", "error": "Authentication failed"}}`
 		}
 		fmt.Println(line)
 	}
@@ -129,7 +131,7 @@ func TestStartGivesAgyAHomeOfItsOwnWithEveryToolDenied(t *testing.T) {
 		}
 	}
 	settings := got["settings"].(string)
-	if !strings.Contains(settings, `"command(*)"`) || !strings.Contains(settings, `"mcp(*)"`) || strings.Contains(settings, "modelProvider") || strings.Contains(settings, "useG1Credits") {
+	if !strings.Contains(settings, `"command(*)"`) || !strings.Contains(settings, `"mcp(*)"`) || !strings.Contains(settings, `"read_url(*)"`) || strings.Contains(settings, "modelProvider") || strings.Contains(settings, "useG1Credits") {
 		t.Fatalf("settings %s", settings)
 	}
 	env := strings.Join(toStrings(got["env"]), " ")
@@ -149,6 +151,9 @@ func TestCheckRefusesAnotherModelAStepThatIsNotAnAnswerAndAUsedUpQuota(t *testin
 	var limit *backend.LimitError
 	if _, err := check(stub(t, "quota", "")); !errors.As(err, &limit) {
 		t.Errorf("quota: %v", err)
+	}
+	if _, err := check(stub(t, "signed out", "")); err == nil || !strings.Contains(err.Error(), "not signed in") {
+		t.Errorf("signed out: %v", err)
 	}
 }
 

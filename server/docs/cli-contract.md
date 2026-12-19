@@ -1,6 +1,6 @@
 # What this service relies on from `claude -p`
 
-Checked on Claude Code 2.1.332. When the command line is updated, run the live test and read this file again.
+Checked on Claude Code 2.1.332 and 2.1.353; Haiku 5.5 needs 2.1.293 or later. When the command line is updated, run the live test and read this file again.
 
 The command, from `internal/agent/agent.go`:
 

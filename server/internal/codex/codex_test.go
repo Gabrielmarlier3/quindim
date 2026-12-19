@@ -73,6 +73,9 @@ func fake() {
 		if which == "used up" {
 			limits = `{"rateLimits":{"primary":{"usedPercent":100,"windowDurationMins":43200,"resetsAt":1798854434},"secondary":null,"credits":{"hasCredits":true},"rateLimitReachedType":null}}`
 		}
+		if which == "refused" {
+			limits = `{"rateLimits":{"primary":{"usedPercent":3,"windowDurationMins":43200,"resetsAt":1798854434},"credits":{"hasCredits":true}},"ordinaryUsageAllowed":false}`
+		}
 		switch m.Method {
 		case "initialize":
 			reply(m.ID, f.Initialize)
@@ -256,6 +259,9 @@ func TestAUsedUpPlanIsALimitBeforeAndDuringATurn(t *testing.T) {
 	if _, requests := seen(t, r); requests["thread/start"] != nil {
 		t.Fatal("a thread started on a used-up plan")
 	}
+	if _, err := check(stub(t, "refused")); !errors.As(err, &limit) {
+		t.Fatalf("plan that no longer covers a check: %v", err)
+	}
 	if _, err := check(stub(t, "limit")); !errors.As(err, &limit) {
 		t.Fatalf("limit during the turn: %v", err)
 	}
@@ -272,6 +278,29 @@ func TestTheServerAnswersSeveralChecksAndStartsAgainAfterItEnds(t *testing.T) {
 	<-r.server.conn.done
 	if _, err := check(r); err != nil {
 		t.Fatalf("after the app-server ended: %v", err)
+	}
+}
+
+func TestAnUpdateKeepsWhatItLeavesOut(t *testing.T) {
+	plan, other, reached := "codex", "codex_other", "primary"
+	limits := rateLimits{LimitID: &plan, Primary: &window{UsedPercent: 100, ResetsAt: 9}}
+	limits.merge(rateLimits{LimitID: &plan, Secondary: &window{UsedPercent: 5}})
+	if limits.Primary == nil || limits.Primary.UsedPercent != 100 || limits.Secondary.UsedPercent != 5 {
+		t.Fatalf("got %+v", limits)
+	}
+	limits.merge(rateLimits{LimitID: &other, Primary: &window{UsedPercent: 1}, RateLimitReachedType: &reached})
+	if limits.Primary.UsedPercent != 100 || limits.RateLimitReachedType != nil {
+		t.Fatalf("another limit changed it: %+v", limits)
+	}
+	first := rateLimits{}
+	first.merge(rateLimits{LimitID: &plan, Primary: &window{UsedPercent: 100}})
+	first.merge(rateLimits{LimitID: &other, Primary: &window{UsedPercent: 1}})
+	if first.Primary.UsedPercent != 100 {
+		t.Fatalf("another limit cleared the first one heard of: %+v", first.Primary)
+	}
+	limits.merge(rateLimits{Primary: &window{UsedPercent: 2}})
+	if limits.Primary.UsedPercent != 2 {
+		t.Fatalf("got %+v", limits.Primary)
 	}
 }
 

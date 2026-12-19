@@ -33,7 +33,9 @@
   },
   "permissions": [
     "storage",
-    "activeTab",
+    "activeTab"
+  ],
+  "optional_permissions": [
     "nativeMessaging"
   ],
   "host_permissions": [],

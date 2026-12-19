@@ -8,6 +8,7 @@ export interface Issue {
   kind: Kind;
   reason: string;
   ask?: boolean;
+  options?: string[];
 }
 
 export type CheckError =
@@ -23,6 +24,7 @@ export type CheckError =
   | "helper_forbidden"
   | "helper_crashed"
   | "helper_unconfigured"
+  | "helper_permission"
   | "not_logged_in"
   | "no_subscription"
   | "backend_missing";
@@ -35,7 +37,7 @@ export interface BackendState {
   problem?: string;
 }
 
-export type Connection = "local" | "server";
+export type Connection = "none" | "local" | "server";
 
 export interface HelperStatus {
   version: string;

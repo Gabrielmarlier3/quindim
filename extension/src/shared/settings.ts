@@ -23,10 +23,10 @@ export function pauseOf(value: unknown): number {
   return Math.min(pauseLimits.max, Math.max(pauseLimits.min, Math.round(value / pauseLimits.step) * pauseLimits.step));
 }
 
-// Says how checks reach claude: the local helper, unless a server was set up before the choice existed.
+// Says where checks go: nowhere, with the word lists alone, until the person connects an AI through the helper of this computer or a server.
 export function connectionOf(settings: Pick<Settings, "connection" | "serverUrl">): Connection {
   if (settings.connection) return settings.connection;
-  return settings.serverUrl ? "server" : "local";
+  return settings.serverUrl ? "server" : "none";
 }
 
 // Reads the settings, filling what was never saved with the defaults.
@@ -67,6 +67,7 @@ const errorTitles: Record<CheckError, string> = {
   helper_forbidden: "helper",
   helper_crashed: "helper",
   helper_unconfigured: "helper",
+  helper_permission: "helper",
   not_logged_in: "login",
   no_subscription: "login",
   backend_missing: "helper",

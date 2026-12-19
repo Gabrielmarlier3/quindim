@@ -1,3 +1,5 @@
+import { codes, type Language, type MixUp } from "./language";
+
 // The same algorithm as server/internal/words/fix.go; lists/cases.json.gz holds every copy of it to the same answers.
 
 const commonEnough = 200;
@@ -5,8 +7,14 @@ const sureCost = 13;
 const rivalCost = 32;
 const partOf = 50;
 const gluedWords = 500;
+const longMixUp = 8;
+const shortPiece = 3;
 const one = 1_000_000_000;
 const perCost = one / 5;
+const mostOptions = 3;
+const commonOption = 50;
+const optionsWithin = (5 * one) / 2;
+const plainLetters = 128;
 
 // How unlikely each slip is, in tenths.
 const accentOnly = 2;
@@ -42,6 +50,14 @@ function plus(a: number, b: number): number {
   return ((a & ~kinds) + (b & ~kinds)) | (a & kinds) | (b & kinds);
 }
 
+const skipLast = step(missEndCost, unsure);
+const missedHalf = step(missHalf, halved);
+const missedOne = step(missCost, missed);
+const nearby = step(nearCost, unsure);
+const unlike = step(otherCost, unsure);
+const swap = step(swapCost, swapped);
+const mix = step(mixUpCost, mixedUp);
+
 const costOf = (path: number) => Math.floor(path / oneTenth);
 const slipsOf = (path: number) => Math.floor((path % oneTenth) / oneSlip);
 
@@ -51,26 +67,6 @@ const plain: Record<string, string> = { á: "a", à: "a", â: "a", ã: "a", é: 
 export function bare(word: string): string {
   return word.replace(/[áàâãéêíóôõúüç]/g, (letter) => plain[letter]!);
 }
-
-const codes = (text: string): number[] => Array.from(text, (letter) => letter.codePointAt(0)!);
-
-interface MixUp {
-  typed: number[];
-  meant: number[];
-}
-
-const ending = new Map<number, MixUp[]>();
-const starting = new Map<number, MixUp[]>();
-for (const pair of (
-  "ch>x x>ch ss>c c>ss sc>c c>sc xc>c c>xc ss>sc sc>ss s>ss ss>s s>c c>s lh>li li>lh nh>ni ni>nh ph>f am>ao ao>am on>ao " +
-  "o>ou ou>o e>ei ei>e k>qu k>c qu>k w>u u>l l>u g>gu gu>g j>g g>j z>s s>z x>z z>x m>n n>m hu>u u>hu i>e e>i o>u u>o x>s s>x y>i"
-).split(" ")) {
-  const [typed, meant] = pair.split(">").map(codes) as [number[], number[]];
-  const last = meant[meant.length - 1]!;
-  ending.set(last, [...(ending.get(last) ?? []), { typed, meant }]);
-  if (meant.length > 1) starting.set(meant[0]!, [...(starting.get(meant[0]!) ?? []), { typed, meant }]);
-}
-const none: MixUp[] = [];
 
 function holds(word: number[], at: number, piece: number[]): boolean {
   if (at < 0 || at + piece.length > word.length) return false;
@@ -103,64 +99,16 @@ export const scoreOf = (count: number): number => Math.round(Math.log10(count) *
 const counts = Array.from({ length: 128 }, (_, quarters) => uses(quarters));
 const scores = counts.map(scoreOf);
 
-const growths = ["zinho", "zinha", "zinhos", "zinhas", "inho", "inha", "inhos", "inhas", "ao", "oes", "ona", "onas", "issimo", "issima", "issimos", "issimas", "mente"];
-const closings = ["", "a", "o", "e", "as", "os"];
-
 // Undoes a slip in a word, only when it is all but sure of what was meant.
 export class Fixer {
-  private readonly letter: Int32Array;
-  private readonly child: Int32Array;
-  private readonly next: Int32Array;
-  private readonly first: Int32Array;
-  private readonly other: Int32Array;
-  private readonly longer: Int16Array;
-  private readonly words: string[];
-  private size = 1;
-  private longest = 0;
+  private readonly tree: () => Tree;
+  private readonly mixUps: MixUp[];
 
-  private typed: number[] = [];
-  private extra: number[] = [];
-  private table = new Int32Array(0);
-  private width = 0;
-  private limit = 0;
-  private floor = 0;
-  private found: (word: string, path: number, score: number) => boolean = () => true;
-
-  // Takes how often each frequent word is used, in quarters of a power of two, the other words to leave alone and those never to write.
-  constructor(readonly frequent: ReadonlyMap<string, number>, readonly others: ReadonlySet<string>, private readonly never: ReadonlySet<string>) {
-    const bares = new Map<string, string>();
-    let letters = 1;
-    for (const word of frequent.keys()) {
-      const without = bare(word);
-      bares.set(word, without);
-      letters += without.length;
-    }
-    this.letter = new Int32Array(letters);
-    this.child = new Int32Array(letters);
-    this.next = new Int32Array(letters);
-    this.first = new Int32Array(letters);
-    this.longer = new Int16Array(letters).fill(-1);
-    this.other = new Int32Array(frequent.size + 1);
-    this.words = [""];
-    for (const [word, quarters] of frequent) {
-      const path = codes(bares.get(word)!);
-      let at = 0;
-      for (const letter of path) {
-        if (quarters > this.longer[at]!) this.longer[at] = quarters;
-        let next = this.step(at, letter);
-        if (next === 0) {
-          next = this.size++;
-          this.letter[next] = letter;
-          this.next[next] = this.child[at]!;
-          this.child[at] = next;
-        }
-        at = next;
-      }
-      this.other[this.words.length] = this.first[at]!;
-      this.first[at] = this.words.length;
-      this.words.push(word);
-      this.longest = Math.max(this.longest, path.length);
-    }
+  // Takes the language of the words, how often each frequent word is used, in quarters of a power of two, the other words to leave alone and those never to write.
+  constructor(private readonly language: Language, readonly frequent: ReadonlyMap<string, number>, readonly others: ReadonlySet<string>, private readonly never: ReadonlySet<string>) {
+    let grown: Tree | null = null;
+    this.tree = () => (grown ??= new Tree(frequent));
+    this.mixUps = language.mixUps;
   }
 
   // The word a lowercase unknown one was all but surely meant to be, or "".
@@ -171,16 +119,20 @@ export class Fixer {
     let best = "";
     let how = 0;
     let top = -Infinity;
-    this.within(typed, sureCost, top, (candidate, path, score) => {
+    const search = new Search(this.tree(), typed, this.mixUps);
+    search.run(sureCost, top, (candidate, path, score) => {
       if (candidate !== word && (score > top || (score === top && candidate < best))) [best, how, top] = [candidate, path, score];
       return true;
     });
     if (best === "") return "";
-    const ahead = lead(how, codes(word).length);
+    const { strict } = this.language;
+    const length = codes(word).length;
+    if (strict && (/[^\x00-\x7f]/.test(word) || ((how & mixedUp) !== 0 && (slipsOf(how) > 1 || length < longMixUp)))) return "";
+    const ahead = lead(how, length);
     if (ahead === 0 || this.usesOf(best) < commonEnough || this.never.has(best) || this.begins(typed) || this.grown(without)) return "";
-    if ((how & missed) !== 0 && !bare(best).endsWith(String.fromCodePoint(typed[typed.length - 1]!))) return "";
+    if ((how & (strict ? missed | mixedUp : missed)) !== 0 && !bare(best).endsWith(String.fromCodePoint(typed[typed.length - 1]!))) return "";
     let alone = true;
-    this.within(typed, rivalCost, top - ahead, (candidate) => {
+    search.run(rivalCost, top - ahead, (candidate) => {
       alone = candidate === best || candidate === word;
       return alone;
     });
@@ -192,63 +144,170 @@ export class Fixer {
     return quarters === undefined ? 0 : counts[quarters]!;
   }
 
-  private step(at: number, letter: number): number {
-    let next = this.child[at]!;
-    while (next !== 0 && this.letter[next] !== letter) next = this.next[next]!;
-    return next;
-  }
-
-  private find(path: number[]): number {
-    let at = 0;
-    for (const letter of path) {
-      at = this.step(at, letter);
-      if (at === 0) return 0;
-    }
-    return at;
-  }
-
   // Whether a word is the beginning of a listed one, and so may just not be finished.
   private begins(typed: number[]): boolean {
     if (typed.length <= 3) return false;
-    const at = this.find(typed);
-    return at !== 0 && this.longer[at]! >= 0 && counts[this.longer[at]!]! >= partOf;
+    const { longer } = this.tree();
+    const at = this.tree().find(typed);
+    return at !== 0 && longer[at]! >= 0 && counts[longer[at]!]! >= partOf;
+  }
+
+  private usesOfPart(piece: string[]): number {
+    const word = piece.join("");
+    if (this.never.has(word) || (piece.length === 1 && !this.language.alone.includes(word)) || (piece.length === 2 && this.language.strict)) return 0;
+    return this.usesOf(word);
   }
 
   // Whether a word is two listed ones without the space between them.
   private glued(word: string): boolean {
     const letters = Array.from(word);
-    const part = (piece: string[]) => (piece.length === 1 ? "aeoé".includes(piece[0]!) : this.usesOf(piece.join("")) >= gluedWords);
+    const part = (piece: string[]) => (piece.length === 1 ? this.language.alone.includes(piece[0]!) : this.usesOf(piece.join("")) >= gluedWords);
     for (let i = 1; i < letters.length; i++) if (part(letters.slice(0, i)) && part(letters.slice(i))) return true;
     return false;
   }
 
   // Whether a word without accents is a listed one with an ending that any word can take, such as a diminutive.
-  private grown(without: string): boolean {
-    for (const growth of growths) {
+  grown(without: string): boolean {
+    const tree = this.tree();
+    for (const growth of this.language.growths) {
       if (!without.endsWith(growth)) continue;
       const stem = without.slice(0, -growth.length);
       if (codes(stem).length < 3) continue;
-      for (const closing of closings) {
-        const at = this.find(codes(stem + closing));
+      for (const closing of this.language.closings) {
+        const at = tree.find(codes(stem + closing));
         if (at === 0) continue;
-        for (let k = this.first[at]!; k !== 0; k = this.other[k]!) if (this.usesOf(this.words[k]!) >= commonEnough) return true;
+        for (let k = tree.first[at]!; k !== 0; k = tree.other[k]!) if (this.usesOf(tree.words[k]!) >= commonEnough) return true;
       }
     }
     return false;
   }
 
-  // Calls found with each listed word no further than limit from a typed one without accents and scored floor or more, until it answers false.
-  private within(typed: number[], limit: number, floor: number, found: (word: string, path: number, score: number) => boolean): void {
-    const n = typed.length;
-    if (n === 0 || n > this.longest + Math.floor(rivalCost / mixUpCost)) return;
-    this.typed = typed;
-    this.width = n + 1;
-    this.limit = (limit + 1) * oneTenth;
-    this.floor = floor;
-    this.found = found;
-    const size = (this.longest + 2) * this.width;
-    if (this.table.length < size) this.table = new Int32Array(size);
-    this.table[0] = 0;
+  // The frequent words an unknown one is closest to, and the two it may be without the space between them, the likeliest first.
+  options(word: string): string[] {
+    const out: string[] = [];
+    const apart = this.apart(word);
+    const search = new Search(this.tree(), codes(bare(word)), this.mixUps);
+    let close: { word: string; score: number }[] = [];
+    const look = (cost: number, floor: number) => {
+      close = [];
+      search.run(cost, floor, (candidate, _, score) => {
+        if (this.usesOf(candidate) >= commonOption && !this.never.has(candidate)) close.push({ word: candidate, score });
+        return true;
+      });
+      if (apart) close.push(apart);
+      close.sort((a, b) => b.score - a.score || (a.word < b.word ? -1 : 1));
+    };
+    look(sureCost, 0);
+    look(rivalCost, close.length > 0 ? close[0]!.score - optionsWithin : 0);
+    for (const option of close) {
+      if (out.length === mostOptions || option.score < close[0]!.score - optionsWithin) break;
+      out.push(option.word);
+    }
+    return out;
+  }
+
+  // Whether a word is put together from listed ones, in a language that makes words so: two of them, or one with a beginning or an ending of those it adds to any.
+  made(word: string): boolean {
+    const { compound, beginnings, endings } = this.language;
+    if (!compound) return false;
+    const listed = (piece: string) => piece.length >= shortPiece && this.usesOf(piece) >= commonOption;
+    for (let i = shortPiece; i <= word.length - shortPiece; i++) if (listed(word.slice(0, i)) && listed(word.slice(i))) return true;
+    if (beginnings.some((beginning) => word.startsWith(beginning) && listed(word.slice(beginning.length)))) return true;
+    return endings.some((ending) => word.endsWith(ending) && (listed(word.slice(0, -ending.length)) || listed(`${word.slice(0, -ending.length)}e`)));
+  }
+
+  // A word as two listed ones with the space it lacks, the split whose rarer word is the most used, or null.
+  private apart(word: string): { word: string; score: number } | null {
+    const letters = Array.from(word);
+    let best = "";
+    let most = 0;
+    for (let i = 1; i < letters.length; i++) {
+      const least = Math.min(this.usesOfPart(letters.slice(0, i)), this.usesOfPart(letters.slice(i)));
+      if (least >= gluedWords && least > most) [best, most] = [`${letters.slice(0, i).join("")} ${letters.slice(i).join("")}`, least];
+    }
+    return most === 0 ? null : { word: best, score: scoreOf(most) - perCost * missCost };
+  }
+}
+
+// The frequent words without their accents as a tree, each letter with its first child and its next sibling, 0 for none.
+class Tree {
+  readonly letter: Int32Array;
+  readonly child: Int32Array;
+  readonly next: Int32Array;
+  readonly first: Int32Array;
+  readonly other: Int32Array;
+  readonly longer: Int8Array;
+  readonly words = [""];
+  readonly scores = [0];
+  longest = 0;
+
+  constructor(frequent: ReadonlyMap<string, number>) {
+    let room = 1;
+    for (const word of frequent.keys()) room += word.length;
+    const letter = new Int32Array(room);
+    const child = new Int32Array(room);
+    const next = new Int32Array(room);
+    const first = new Int32Array(room);
+    const longer = new Int8Array(room).fill(-1);
+    this.other = new Int32Array(frequent.size + 1);
+    let size = 1;
+    for (const [word, quarters] of frequent) {
+      const path = codes(bare(word));
+      let at = 0;
+      for (const code of path) {
+        if (quarters > longer[at]!) longer[at] = quarters;
+        let below = child[at]!;
+        while (below !== 0 && letter[below] !== code) below = next[below]!;
+        if (below === 0) {
+          below = size++;
+          letter[below] = code;
+          next[below] = child[at]!;
+          child[at] = below;
+        }
+        at = below;
+      }
+      this.other[this.words.length] = first[at]!;
+      first[at] = this.words.length;
+      this.words.push(word);
+      this.scores.push(scores[quarters]!);
+      this.longest = Math.max(this.longest, path.length);
+    }
+    this.letter = letter.slice(0, size);
+    this.child = child.slice(0, size);
+    this.next = next.slice(0, size);
+    this.first = first.slice(0, size);
+    this.longer = longer.slice(0, size);
+  }
+
+  // The node some letters lead to, or 0.
+  find(path: number[]): number {
+    let at = 0;
+    for (const code of path) {
+      at = this.child[at]!;
+      while (at !== 0 && this.letter[at] !== code) at = this.next[at]!;
+      if (at === 0) return 0;
+    }
+    return at;
+  }
+}
+
+type Found = (word: string, path: number, score: number) => boolean;
+
+// Walks down the tree, with a row of the distance table for each letter on the way, to find the listed words close to a typed one without accents.
+class Search {
+  private readonly extra: number[];
+  private readonly table: Int32Array;
+  private readonly width: number;
+  // For each letter typed and each that could be meant, the mix-ups that end there and whether one starts there.
+  private readonly ends = new Map<number, MixUp[]>();
+  private readonly starts = new Set<number>();
+  private limit = 0;
+  private floor = 0;
+  private found: Found = () => true;
+
+  constructor(private readonly tree: Tree, private readonly typed: number[], mixUps: MixUp[]) {
+    this.width = typed.length + 1;
+    this.table = new Int32Array((tree.longest + 2) * this.width);
     this.extra = typed.map((letter, i) => {
       const before = typed[i - 1];
       const after = typed[i + 1];
@@ -256,56 +315,76 @@ export class Fixer {
       if ((before !== undefined && nearKeys(letter, before)) || (after !== undefined && nearKeys(letter, after))) return step(brushCost, unsure);
       return step(strayCost, unsure);
     });
-    for (let i = 0; i < n; i++) this.table[i + 1] = plus(this.table[i]!, this.extra[i]!);
+    for (let i = 0; i < typed.length; i++) this.table[i + 1] = plus(this.table[i]!, this.extra[i]!);
+    for (const m of mixUps) {
+      for (let i = 0; i < typed.length; i++) {
+        if (!holds(typed, i, m.typed)) continue;
+        const end = (i + m.typed.length - 1) * plainLetters + m.meant[m.meant.length - 1]!;
+        const there = this.ends.get(end);
+        if (there) there.push(m);
+        else this.ends.set(end, [m]);
+        if (m.meant.length > 1) this.starts.add(i * plainLetters + m.meant[0]!);
+      }
+    }
+  }
+
+  // Calls found with each listed word no further than a limit and scored floor or more, until it answers false.
+  run(cost: number, floor: number, found: Found): void {
+    const n = this.typed.length;
+    if (n === 0 || n > this.tree.longest + Math.floor(rivalCost / mixUpCost)) return;
+    this.limit = (cost + 1) * oneTenth;
+    this.floor = floor;
+    this.found = found;
     this.visit(0, 1, 0);
   }
 
   // Fills the row of each letter after the one at a node and goes on where a word may still be close and common enough; false once found asked to stop.
   private visit(at: number, depth: number, previous: number): boolean {
-    const { typed, extra, table, width, limit, floor } = this;
+    const { typed, extra, table, width, limit, floor, ends, starts } = this;
+    const { letter: letters, child, next, first, other, longer, words, scores: own } = this.tree;
     const n = typed.length;
     const above = (depth - 1) * width;
     const row = depth * width;
-    const skipLast = step(missEndCost, unsure);
-    for (let k = this.child[at]!; k !== 0; k = this.next[k]!) {
-      const here = this.letter[k]!;
-      const skip = here === 104 || here === previous ? step(missHalf, halved) : step(missCost, missed);
-      const ends = ending.get(here) ?? none;
-      const starts = starting.get(here) ?? none;
-      let least = plus(table[above]!, skip);
-      let whole = plus(table[above]!, skipLast);
-      table[row] = least;
+    for (let k = child[at]!; k !== 0; k = next[k]!) {
+      const here = letters[k]!;
+      const plainHere = here < plainLetters;
+      const skip = here === 104 || here === previous ? missedHalf : missedOne;
+      let over = table[above]!;
+      let cell = plus(over, skip);
+      let least = cell;
+      let whole = plus(over, skipLast);
+      table[row] = cell;
       for (let i = 0; i < n; i++) {
         const letter = typed[i]!;
-        const over = table[above + i]!;
+        const left = table[above + i + 1]!;
         let best = over;
-        if (letter !== here) best = plus(over, nearKeys(letter, here) ? step(nearCost, unsure) : step(otherCost, unsure));
-        if (i > 0 && letter === previous && letter !== here && typed[i - 1] === here) {
-          best = Math.min(best, plus(table[(depth - 2) * width + i - 1]!, step(swapCost, swapped)));
+        if (letter !== here) {
+          best = plus(over, nearKeys(letter, here) ? nearby : unlike);
+          if (i > 0 && letter === previous && typed[i - 1] === here) best = Math.min(best, plus(table[above - width + i - 1]!, swap));
         }
-        for (const m of ends) {
-          const from = i + 1 - m.typed.length;
-          if (depth >= m.meant.length && (m.meant.length === 1 || m.meant[0] === previous) && holds(typed, from, m.typed)) {
-            best = Math.min(best, plus(table[(depth - m.meant.length) * width + from]!, step(mixUpCost, mixedUp)));
+        const mixed = plainHere ? ends.get(i * plainLetters + here) : undefined;
+        if (mixed !== undefined) {
+          for (const m of mixed) {
+            const length = m.meant.length;
+            if (depth >= length && (length === 1 || m.meant[0] === previous)) best = Math.min(best, plus(table[(depth - length) * width + i + 1 - m.typed.length]!, mix));
           }
         }
-        const left = table[above + i + 1]!;
         whole = Math.min(best, plus(whole, extra[i]!), plus(left, skipLast));
-        const cell = Math.min(best, plus(table[row + i]!, extra[i]!), plus(left, skip));
+        cell = Math.min(best, plus(cell, extra[i]!), plus(left, skip));
         table[row + i + 1] = cell;
-        least = Math.min(least, cell);
-        if (i + 1 < n && typed[i + 1] === here) least = Math.min(least, plus(over, step(swapCost, swapped)));
-        for (const m of starts) if (holds(typed, i, m.typed)) least = Math.min(least, plus(over, step(mixUpCost, mixedUp)));
+        if (cell < least) least = cell;
+        if (i + 1 < n && typed[i + 1] === here) least = Math.min(least, plus(over, swap));
+        if (plainHere && starts.has(i * plainLetters + here)) least = Math.min(least, plus(over, mix));
+        over = left;
       }
       if (whole < limit) {
-        for (let w = this.first[k]!; w !== 0; w = this.other[w]!) {
-          const word = this.words[w]!;
-          const score = scores[this.frequent.get(word)!]! - perCost * Math.max(costOf(whole), accentOnly);
-          if (score >= floor && !this.found(word, whole, score)) return false;
+        for (let w = first[k]!; w !== 0; w = other[w]!) {
+          const score = own[w]! - perCost * Math.max(costOf(whole), accentOnly);
+          if (score >= floor && !this.found(words[w]!, whole, score)) return false;
         }
       }
-      const longer = this.longer[k]!;
-      if (least < limit && longer >= 0 && scores[longer]! - perCost * costOf(least) >= floor && !this.visit(k, depth + 1, here)) return false;
+      const reach = longer[k]!;
+      if (least < limit && reach >= 0 && scores[reach]! - perCost * costOf(least) >= floor && !this.visit(k, depth + 1, here)) return false;
     }
     return true;
   }

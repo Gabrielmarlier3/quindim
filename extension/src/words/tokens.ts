@@ -42,15 +42,14 @@ function startsSentence(text: string, at: number): boolean {
   return end === 0 || text.slice(end, at).includes("\n") || ".!?…".includes(text[end - 1]!);
 }
 
-// How much of a token may be fixed: nothing of what reads as a name, an acronym, a tag or a piece of code, and only the missing accents of the first word of
-// a sentence, which may be a name too.
+// How much of a token may be fixed: nothing of a name, acronym, tag or code, and only the accents of the first word of a sentence.
 export function freedomOf(text: string, token: Token): "nothing" | "accents" | "anything" {
   const first = after(token.text, 0);
   const rest = token.text.slice(first.length);
   if (rest === "" || rest !== lower(rest) || inAddress(text, token)) return "nothing";
   const left = before(text, token.start);
   const right = after(text, token.end);
-  if ((left !== "" && "'’@#-_$\\\u00ad".includes(left)) || (right !== "" && "'’-_(\u00ad".includes(right)) || /\p{Nd}/u.test(left + right)) return "nothing";
+  if ((left !== "" && "'’@#-_$\\\u00ad\u200b\ufeff".includes(left)) || (right !== "" && "'’-_(\u00ad\u200b\ufeff".includes(right)) || /\p{Nd}/u.test(left + right)) return "nothing";
   if (!/\p{Lu}/u.test(first)) return "anything";
   return startsSentence(text, token.start) ? "accents" : "nothing";
 }

@@ -132,6 +132,9 @@ ins { color: var(--ins); text-decoration: none; font-weight: 600; overflow-wrap:
 .ok:hover { background: var(--accent); color: #fff; }
 .no { border: 1px solid var(--line); background: transparent; color: var(--muted); }
 .no:hover { background: var(--soft); color: var(--text); }
+.others { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 14px; font-size: 12px; color: var(--muted); }
+.other { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 13px; background: transparent; color: var(--link); font-size: 12.5px; font-weight: 600; }
+.other:hover { background: var(--soft); }
 .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 14px; }
 .skeleton { display: flex; align-items: center; gap: 10px; padding: 14px 10px 14px 14px; border-bottom: 1px solid var(--soft); }
 .skeleton > div:first-child { flex: 1; display: flex; flex-direction: column; gap: 7px; }

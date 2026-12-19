@@ -3,7 +3,7 @@
     "message": "Quindim"
   },
   "extension_description": {
-    "message": "Fixes spelling, grammar and punctuation as you type, with the AI you already pay for."
+    "message": "Fixes accents and typos as you type, in Portuguese and English. Connect the AI you already pay for to check grammar too."
   },
   "kind_spelling": {
     "message": "Spelling"
@@ -465,7 +465,7 @@
     "message": "Quindim $1, MIT license. An independent project, not affiliated with Anthropic."
   },
   "advanced_privacy": {
-    "message": "Password, e-mail, number, phone and card fields and code editors are never read. The text of other fields goes to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through its tool on your computer or through your server, like any prompt you type there."
+    "message": "Password, e-mail, number, phone and card fields and code editors are never read. Without an AI, nothing you type leaves this computer. With one, the text of other fields goes to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through its tool on your computer or your own server, like any question you ask it."
   },
   "advanced_source": {
     "message": "Source code"
@@ -499,5 +499,95 @@
   },
   "popup_experimental": {
     "message": "experimental"
+  },
+  "reason_doubt": {
+    "message": "This word is in no list. Pick what you meant."
+  },
+  "list_or": {
+    "message": "or"
+  },
+  "basic_title": {
+    "message": "No typos found"
+  },
+  "basic_text": {
+    "message": "Without an AI, Quindim fixes accents and typos. For grammar and punctuation, connect one in Settings."
+  },
+  "error_helper_permission": {
+    "message": "Quindim is not allowed to talk to the helper yet. Open the Quindim button to allow it."
+  },
+  "popup_tagline_basic": {
+    "message": "Fixes accents and typos as you type."
+  },
+  "popup_ai_optional": {
+    "message": "With an AI (optional)"
+  },
+  "popup_ai_offer": {
+    "message": "Also checks grammar and punctuation, with the AI you already pay for."
+  },
+  "popup_connect": {
+    "message": "Connect an AI"
+  },
+  "popup_without_ai": {
+    "message": "Use without AI"
+  },
+  "popup_notice": {
+    "message": "With an AI connected, the sentences you type go to its company. Without one, nothing leaves this computer."
+  },
+  "popup_no_permission_title": {
+    "message": "Permission needed"
+  },
+  "popup_no_permission_detail": {
+    "message": "The browser has to let Quindim talk to the helper on this computer."
+  },
+  "popup_status_basic": {
+    "message": "Working without AI"
+  },
+  "advanced_policy": {
+    "message": "Privacy policy"
+  },
+  "advanced_credits": {
+    "message": "Credits"
+  },
+  "advanced_credits_hint": {
+    "message": "The word lists were made from these works."
+  },
+  "advanced_licenses": {
+    "message": "Full licenses"
+  },
+  "welcome_title": {
+    "message": "Quindim is ready"
+  },
+  "welcome_intro": {
+    "message": "It fixes accents and typos in any text field, in Portuguese and English, as you type."
+  },
+  "welcome_try": {
+    "message": "Try it here"
+  },
+  "welcome_type": {
+    "message": "Type:"
+  },
+  "welcome_sample": {
+    "message": "i recieved teh packge yesterday, tahnks"
+  },
+  "welcome_note": {
+    "message": "Tabs that were already open need a reload to start."
+  },
+  "welcome_how": {
+    "message": "How it works"
+  },
+  "welcome_green": {
+    "message": "A word fixed on its own gets a dashed green underline. Rest the mouse on it to see what changed and undo it."
+  },
+  "welcome_red": {
+    "message": "A word it is not sure about gets a red underline. Click it and pick one of up to three options."
+  },
+  "welcome_pin": {
+    "message": "The Quindim button turns it off on a site or everywhere. Pin it next to the address bar to keep it at hand."
+  },
+  "welcome_privacy": {
+    "message": "Your text stays here"
+  },
+  "welcome_privacy_text": {
+    "message": "The fixes are made on this computer and nothing you type is sent anywhere. If you want grammar and punctuation too, you can connect an AI in the Quindim button; only then do sentences go to its company."
   }
 }

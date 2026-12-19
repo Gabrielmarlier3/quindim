@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quindim</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="advanced welcome">
+<main>
+  <header>
+    <span class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11.5l4.5 4.5L19 6.5"/><path d="M5 20.5h14" stroke="#ff8a8f"/></svg>
+    </span>
+    <div>
+      <h1 data-i18n="welcome_title"></h1>
+      <p data-i18n="welcome_intro"></p>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2 data-i18n="welcome_try"></h2>
+    <p class="sample"><span data-i18n="welcome_type"></span><code data-i18n="welcome_sample"></code></p>
+    <textarea id="try" spellcheck="false" data-i18n-label="welcome_try"></textarea>
+    <p class="note muted" data-i18n="welcome_note"></p>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="welcome_how"></h2>
+    <ul class="points" id="points"></ul>
+    <div class="switch-row">
+      <span class="label"><span data-i18n="popup_auto_fix"></span><span class="small" data-i18n="popup_auto_fix_hint"></span></span>
+      <button type="button" class="switch" role="switch" id="auto-fix" aria-checked="true" data-i18n-label="popup_auto_fix"></button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="welcome_privacy"></h2>
+    <p data-i18n="welcome_privacy_text"></p>
+    <p class="links"><a id="privacy" target="_blank" data-i18n="advanced_policy"></a></p>
+  </section>
+</main>
+<script src="welcome.js"></script>
+<script src="content.js"></script>
+</body>
+</html>

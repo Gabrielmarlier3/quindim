@@ -72,6 +72,10 @@ svg { flex: none; }
 .banner .btn { height: 30px; padding: 0 10px; background: var(--surface); }
 .connection { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.eyebrow-row { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.small-link { height: 24px; font-size: 12px; }
+.hint-text { font-size: 12.5px; color: var(--muted); }
+.notice { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); font-size: 12.5px; }
 .segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .segment {
   display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
@@ -169,3 +173,16 @@ body.advanced { min-height: 100vh; padding: 40px 20px 56px; background: var(--pa
 .sites .host { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .empty { padding: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 12.5px; color: var(--muted); }
 .links { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; }
+
+.credits { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.credits li { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.credits span { color: var(--muted); }
+
+.welcome main { gap: 20px; }
+.welcome textarea { width: 100%; min-height: 96px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: 16px/1.6 var(--font); resize: vertical; }
+.welcome .sample { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.welcome .sample code { padding: 2px 8px; border-radius: 6px; background: var(--soft); font-size: 13px; }
+.welcome .points { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.welcome .points li { display: flex; gap: 10px; align-items: flex-start; }
+.welcome .points svg { margin-top: 2px; color: var(--ok); }
+.welcome .switch-row { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }

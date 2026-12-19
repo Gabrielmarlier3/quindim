@@ -5,6 +5,11 @@ import type { BackendState, CheckError, Connection, HelperStatus, Status } from 
 export const sourcePage = "https://github.com/Gabrielmarlier3/quindim";
 export const releasePage = `${sourcePage}/releases/latest`;
 
+// The privacy policy in the language of the browser.
+export function policyPage(): string {
+  return `${sourcePage}/blob/main/${chrome.i18n.getUILanguage().toLowerCase().startsWith("pt") ? "PRIVACY.pt-BR.md" : "PRIVACY.md"}`;
+}
+
 export interface HelperReply {
   ok: boolean;
   status?: HelperStatus;
@@ -15,6 +20,7 @@ export type Local =
   | { kind: "checking" }
   | { kind: "ready"; version: string; plan: string | undefined; backend: string }
   | { kind: "missing" }
+  | { kind: "no_permission" }
   | { kind: "reinstall"; message: string }
   | { kind: "signed_out"; backend: string }
   | { kind: "api_key"; backend: string }
@@ -90,7 +96,9 @@ export interface Situation {
 export function summary(s: Situation): { text: string; tone: "good" | "bad" | "off" } {
   if (!s.enabled) return { text: t("popup_status_off"), tone: "off" };
   if (s.siteOff) return { text: t("popup_status_site_off"), tone: "off" };
+  if (s.connection === "none") return { text: t("popup_status_basic"), tone: "good" };
   if (s.connection === "local" && s.local) {
+    if (s.local.kind === "no_permission") return { text: t("popup_no_permission_title"), tone: "bad" };
     if (s.local.kind === "checking") return { text: t("popup_status_checking"), tone: "off" };
     if (s.local.kind === "missing") return { text: t("popup_status_helper_missing"), tone: "bad" };
     if (s.local.kind === "signed_out" || s.local.kind === "api_key") return { text: t("popup_status_signed_out", backendNames[s.local.backend] ?? s.local.backend), tone: "bad" };

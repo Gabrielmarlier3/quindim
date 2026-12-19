@@ -67,7 +67,7 @@ export class List {
       this.el.hidden = true;
       return;
     }
-    const view = listView(snapshot.marks.map((m) => m.issue), this.filter, snapshot.progress, snapshot.error);
+    const view = listView(snapshot.marks.map((m) => m.issue), this.filter, snapshot.progress, snapshot.error, snapshot.basic);
     this.view = view;
     if (view.kind === "list") this.keepSelection(view.rows);
     else this.selected = null;
@@ -279,8 +279,24 @@ export class List {
     acts.append(ok, no);
     top.append(text, acts);
     item.append(top);
+    if (issue.options && issue.options.length > 1) item.append(this.others(issue, issue.options.slice(1), at));
     if (selected) item.append(this.more(row));
     return item;
+  }
+
+  // The other words an unknown one may have been meant to be, each a click away.
+  private others(issue: Located, options: string[], at: number): HTMLElement {
+    const others = element("div", "others");
+    others.append(element("span", "", t("list_or")));
+    for (const suggestion of options) {
+      const other = button("other", suggestion, t("action_apply_title"));
+      other.addEventListener("click", () => {
+        this.selectedAt = at;
+        void this.actions.apply([{ ...issue, suggestion }]);
+      });
+      others.append(other);
+    }
+    return others;
   }
 
   private more(row: Row): HTMLElement {
@@ -304,10 +320,10 @@ export class List {
     this.changed();
   }
 
-  private state(view: Extract<ListView, { kind: "empty" | "error" }>): HTMLElement {
+  private state(view: Extract<ListView, { kind: "empty" | "basic" | "error" }>): HTMLElement {
     const box = element("div", this.toast ? "state with-toast" : "state");
-    const badge = element("span", view.kind === "empty" ? "icon good" : "icon bad");
-    badge.append(view.kind === "empty" ? icon(icons.check, 22, 2.4) : icon(icons.warning, 22, 2.2));
+    const badge = element("span", view.kind === "error" ? "icon bad" : "icon good");
+    badge.append(view.kind === "error" ? icon(icons.warning, 22, 2.2) : icon(icons.check, 22, 2.4));
     box.append(badge, element("h2", "", view.title), element("p", "", view.text));
     if (view.kind === "error") {
       const retry = button("retry", t("list_retry"));

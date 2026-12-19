@@ -1,9 +1,9 @@
 import { Checks } from "./cache";
-import { decline, fixWords, guard, lists } from "./local";
+import { checkWords, decline, fixWords, guard, lists } from "./local";
 import { nativeRequest, type NativeReply } from "./native";
 import { postCheck, postForget } from "./shared/api";
 import { chosen } from "./shared/helper";
-import { connectionOf, loadSettings } from "./shared/settings";
+import { connectionOf, loadSettings, saveSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
 
 const checks = new Checks(chrome.storage.session);
@@ -62,6 +62,7 @@ async function sendCheck(paragraphs: string[], locale: string, signal: AbortSign
 
 async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
   const locale = reasonLocale();
+  if (connectionOf(await loadSettings()) === "none") return { ok: true, paragraphs: await checkWords(paragraphs, locale) };
   const scope = await cacheScope();
   const key = (paragraph: string) => `${scope}${locale}\u0000${paragraph}`;
   await checks.ready();
@@ -83,6 +84,7 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
 // Forgets a paragraph whose fix the person turned down, here and where it was checked, so the next check asks claude again.
 async function forget(paragraph: string, original: string): Promise<void> {
   await decline(original);
+  if (connectionOf(await loadSettings()) === "none") return;
   const locale = reasonLocale();
   await checks.ready();
   checks.delete(`${await cacheScope()}${locale}\u0000${paragraph}`);
@@ -108,6 +110,24 @@ async function shortcut(): Promise<string> {
   const commands = await chrome.commands.getAll();
   return commands.find((c) => c.name === "open-list")?.shortcut ?? "";
 }
+
+// Whether this comes from a version that used the helper without asking: only there was its permission given from the start.
+const cameWithHelper = () => chrome.permissions.contains({ permissions: ["nativeMessaging"] });
+
+// Greets who just installed the extension, with the fixes on.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason !== "install") return;
+  void Promise.all([chrome.storage.local.get(), cameWithHelper()]).then(async ([stored, helper]) => {
+    if (Object.keys(stored).length > 0 || helper) return;
+    await saveSettings({ autoFix: true, connection: "none" });
+    await chrome.tabs.create({ url: "welcome.html" });
+  });
+});
+
+// Goes on with the helper for who already used it.
+void loadSettings().then(async ({ connection, serverUrl }) => {
+  if (!connection && !serverUrl && (await cameWithHelper())) await saveSettings({ connection: "local" });
+});
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "open-list" && tab?.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "open-list" }).catch(() => undefined);

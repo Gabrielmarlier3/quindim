@@ -59,6 +59,7 @@ describe("summary", () => {
   it("says what stops checking first", () => {
     expect(summary(working)).toEqual({ text: "Funcionando", tone: "good" });
     expect(summary({ ...working, enabled: false }).text).toBe("Correção desligada");
+    expect(summary({ ...working, connection: "none", last: { error: "offline", at: 0 } })).toEqual({ text: "Funcionando sem IA", tone: "good" });
     expect(summary({ ...working, siteOff: true }).text).toBe("Desligada neste site");
     expect(summary({ ...working, local: { kind: "missing" } })).toEqual({ text: "Ajudante não instalado", tone: "bad" });
     expect(summary({ ...working, connection: "server" }).text).toBe("Falta salvar o servidor");

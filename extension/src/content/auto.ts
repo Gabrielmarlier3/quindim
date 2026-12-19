@@ -43,8 +43,9 @@ export function settle(memory: AutoMemory, applied: Located[], auto: boolean): v
   for (const [index, issue] of applied.entries()) {
     const line = now.get(issue.line) ?? issue.line;
     const issues = memory.results.get(line) ?? [];
-    const match = issues.find((i) => i.start === issue.start && i.original === issue.original && i.suggestion === issue.suggestion);
-    if (!match) continue;
+    const found = issues.find((i) => i.start === issue.start && i.original === issue.original && (i.options ?? [i.suggestion]).includes(issue.suggestion));
+    if (!found) continue;
+    const match = { ...found, suggestion: issue.suggestion };
     const next = afterApply(line, issues, match);
     memory.results.set(next.line, next.issues);
     const marks = afterApply(line, memory.fixed.get(line) ?? [], match).issues;

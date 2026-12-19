@@ -118,3 +118,15 @@ describe("takeBack", () => {
     expect(m.declined.has(pairOf(voce))).toBe(true);
   });
 });
+
+describe("settle", () => {
+  it("takes any of the options of an unknown word", () => {
+    const line = "o sitema caiu";
+    const doubt = { ...issue(2, 8, "sitema", "sistema"), ask: true, options: ["sistema", "si tema", "sétima"] };
+    const m = memory();
+    m.results = new Map([[line, [doubt]]]);
+    const [located] = issuesOf(m, line);
+    settle(m, [{ ...located!, suggestion: "sétima" }], false);
+    expect(m.results.get("o sétima caiu")).toEqual([]);
+  });
+});

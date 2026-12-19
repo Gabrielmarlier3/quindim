@@ -57,6 +57,10 @@ export function nativeRequest(message: Record<string, unknown>, signal?: AbortSi
   const id = crypto.randomUUID();
   return new Promise((resolve) => {
     let opened: chrome.runtime.Port;
+    if (!chrome.runtime.connectNative) {
+      resolve({ id, ok: false, error: "helper_permission" });
+      return;
+    }
     try {
       opened = connect();
     } catch {

@@ -16,6 +16,7 @@ export interface Snapshot {
   field: Box | null;
   badge: BadgeState;
   progress: Progress;
+  basic: boolean;
   error: { error: CheckError; message: string } | null;
 }
 

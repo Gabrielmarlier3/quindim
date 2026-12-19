@@ -1,7 +1,8 @@
 import { button, element, icon, icons } from "../shared/dom";
-import { releasePage, sourcePage } from "../shared/helper";
+import { credits } from "../shared/credits";
+import { policyPage, releasePage, sourcePage } from "../shared/helper";
 import { counted, localizePage, t } from "../shared/i18n";
-import { loadSettings, pauseLimits, pauseOf, saveSettings } from "../shared/settings";
+import { connectionOf, loadSettings, pauseLimits, pauseOf, saveSettings } from "../shared/settings";
 
 const keys = document.getElementById("keys") as HTMLElement;
 const changeShortcut = document.getElementById("change-shortcut") as HTMLButtonElement;
@@ -19,9 +20,11 @@ function secondsOf(ms: number): string {
   return t("advanced_pause_value", seconds.format(ms / 1000));
 }
 
-// Shows the typing pause on the slider and saves it when the person lets go.
+// Shows the typing pause on the slider, for who has an AI to send sentences to.
 async function showPause(): Promise<void> {
-  const { typingPause } = await loadSettings();
+  const settings = await loadSettings();
+  const { typingPause } = settings;
+  (document.getElementById("pause-panel") as HTMLElement).hidden = connectionOf(settings) === "none";
   pause.value = String(pauseOf(typingPause) / 1000);
   pauseValue.textContent = secondsOf(pauseOf(typingPause));
 }
@@ -98,6 +101,7 @@ changeShortcut.addEventListener("click", () => void chrome.tabs.create({ url: "c
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes.dictionary || changes.disabledSites)) void showLists();
+  if (area === "local" && (changes.connection || changes.serverUrl)) void showPause();
 });
 
 localizePage();
@@ -105,6 +109,17 @@ const version = chrome.runtime.getManifest().version;
 (document.getElementById("version") as HTMLElement).textContent = version;
 (document.getElementById("about") as HTMLElement).textContent = t("advanced_version", version);
 (document.getElementById("source") as HTMLAnchorElement).href = sourcePage;
+(document.getElementById("privacy") as HTMLAnchorElement).href = policyPage();
+(document.getElementById("credits") as HTMLElement).append(
+  ...credits.map(({ name, page, by, license }) => {
+    const item = element("li");
+    const link = element("a", "", name);
+    link.href = page;
+    link.target = "_blank";
+    item.append(link, element("span", "", `${by} · ${license}`));
+    return item;
+  }),
+);
 (document.getElementById("installers") as HTMLAnchorElement).href = releasePage;
 void showShortcut();
 void showPause();

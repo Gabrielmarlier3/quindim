@@ -16,6 +16,10 @@ const located = locate(splitLines(line), new Map([[line, [
 const done = { checked: 1, total: 1, checking: false };
 
 describe("listView", () => {
+  it("does not call a field right without an AI", () => {
+    expect(listView([], "all", done, null, true)).toMatchObject({ kind: "basic", title: "Nenhum erro de digitação" });
+  });
+
   it("counts the issues and offers a filter for each kind present", () => {
     const view = listView(located, "all", done, null);
     if (view.kind !== "list") throw new Error(view.kind);
@@ -51,6 +55,13 @@ describe("listView", () => {
 });
 
 describe("nextBadge", () => {
+  it("shows only the count without an AI, for nothing looked at the grammar", () => {
+    const checking = { kind: "checking" } as const;
+    expect(nextBadge(checking, 0, 1, null, 0, 2, true)).toEqual({ kind: "count", count: 0 });
+    expect(nextBadge(checking, 0, 0, null, 2, 2, true)).toEqual({ kind: "count", count: 0 });
+    expect(nextBadge(checking, 3, 0, null, 2, 2, true)).toEqual({ kind: "count", count: 3 });
+  });
+
   const nothing = { kind: "count", count: 0 } as const;
 
   it("shows a check when a check of the whole field finds nothing", () => {

@@ -3,7 +3,7 @@
     "message": "Quindim"
   },
   "extension_description": {
-    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com a IA que você já assina."
+    "message": "Corrige acentos e digitação enquanto você digita, em português e inglês. Conecte a IA que você já assina para gramática também."
   },
   "kind_spelling": {
     "message": "Ortografia"
@@ -465,7 +465,7 @@
     "message": "Quindim $1, licença MIT. Projeto independente, sem ligação com a Anthropic."
   },
   "advanced_privacy": {
-    "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. O texto dos outros campos vai para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta dela no seu computador ou pelo seu servidor, como qualquer pergunta que você faz nela."
+    "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. Sem IA, nada do que você digita sai deste computador. Com uma, o texto dos outros campos vai para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta dela no seu computador ou pelo seu servidor, como qualquer pergunta que você faz nela."
   },
   "advanced_source": {
     "message": "Código-fonte"
@@ -499,5 +499,95 @@
   },
   "popup_experimental": {
     "message": "experimental"
+  },
+  "reason_doubt": {
+    "message": "Esta palavra não está em nenhuma lista. Escolha a que você quis escrever."
+  },
+  "list_or": {
+    "message": "ou"
+  },
+  "basic_title": {
+    "message": "Nenhum erro de digitação"
+  },
+  "basic_text": {
+    "message": "Sem uma IA, o Quindim corrige acentos e digitação. Para gramática e pontuação, conecte uma em Configurar."
+  },
+  "error_helper_permission": {
+    "message": "O Quindim ainda não tem permissão para falar com o ajudante. Abra o botão do Quindim para permitir."
+  },
+  "popup_tagline_basic": {
+    "message": "Corrige acentos e digitação enquanto você digita."
+  },
+  "popup_ai_optional": {
+    "message": "Com IA (opcional)"
+  },
+  "popup_ai_offer": {
+    "message": "Corrige também gramática e pontuação, com a IA que você já assina."
+  },
+  "popup_connect": {
+    "message": "Conectar uma IA"
+  },
+  "popup_without_ai": {
+    "message": "Usar sem IA"
+  },
+  "popup_notice": {
+    "message": "Com uma IA ligada, as frases que você digita vão para a empresa dela. Sem IA, nada sai deste computador."
+  },
+  "popup_no_permission_title": {
+    "message": "Falta a permissão"
+  },
+  "popup_no_permission_detail": {
+    "message": "O navegador precisa deixar o Quindim falar com o ajudante deste computador."
+  },
+  "popup_status_basic": {
+    "message": "Funcionando sem IA"
+  },
+  "advanced_policy": {
+    "message": "Política de privacidade"
+  },
+  "advanced_credits": {
+    "message": "Créditos"
+  },
+  "advanced_credits_hint": {
+    "message": "As listas de palavras foram feitas a partir destes trabalhos."
+  },
+  "advanced_licenses": {
+    "message": "Licenças completas"
+  },
+  "welcome_title": {
+    "message": "O Quindim está pronto"
+  },
+  "welcome_intro": {
+    "message": "Ele corrige acentos e erros de digitação em qualquer campo de texto, em português e inglês, enquanto você digita."
+  },
+  "welcome_try": {
+    "message": "Experimente aqui"
+  },
+  "welcome_type": {
+    "message": "Digite:"
+  },
+  "welcome_sample": {
+    "message": "voce nao sabe o porblema que eu tive aogra"
+  },
+  "welcome_note": {
+    "message": "As abas que já estavam abertas precisam ser recarregadas para começar."
+  },
+  "welcome_how": {
+    "message": "Como funciona"
+  },
+  "welcome_green": {
+    "message": "Uma palavra corrigida sozinha ganha um tracejado verde. Passe o mouse em cima para ver o que mudou e desfazer."
+  },
+  "welcome_red": {
+    "message": "Uma palavra em dúvida ganha um sublinhado vermelho. Clique nela e escolha uma de até três opções."
+  },
+  "welcome_pin": {
+    "message": "O botão do Quindim desliga a correção num site ou em todos. Fixe-o ao lado da barra de endereço para deixá-lo à mão."
+  },
+  "welcome_privacy": {
+    "message": "O seu texto fica aqui"
+  },
+  "welcome_privacy_text": {
+    "message": "As correções são feitas neste computador e nada do que você digita é enviado. Se quiser também gramática e pontuação, dá para conectar uma IA no botão do Quindim; só aí as frases vão para a empresa dela."
   }
 }

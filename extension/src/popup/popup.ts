@@ -12,6 +12,12 @@ const autoFixSwitch = document.getElementById("auto-fix") as HTMLButtonElement;
 const autoFixRow = document.getElementById("auto-fix-row") as HTMLElement;
 const reload = document.getElementById("reload") as HTMLElement;
 const reloadTab = document.getElementById("reload-tab") as HTMLButtonElement;
+const tagline = document.getElementById("tagline") as HTMLElement;
+const withoutAi = document.getElementById("without-ai") as HTMLElement;
+const withAi = document.getElementById("with-ai") as HTMLElement;
+const notice = document.getElementById("notice") as HTMLElement;
+const connect = document.getElementById("connect") as HTMLButtonElement;
+const disconnect = document.getElementById("disconnect") as HTMLButtonElement;
 const segments = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-connection]"));
 const localCard = document.getElementById("local-card") as HTMLElement;
 const form = document.getElementById("server-form") as HTMLFormElement;
@@ -33,6 +39,10 @@ let lastReply: HelperReply | null = null;
 let choices: BackendState[] = [];
 let last: Status | null = null;
 let platform: chrome.runtime.PlatformInfo | null = null;
+// What the popup shows, which the person may be setting up while the one saved goes on working; "choose" offers the two.
+let view: Connection | "choose" = "none";
+
+const helperPermission = { permissions: ["nativeMessaging" as const] };
 
 function hostOf(url: string | undefined): string {
   try {
@@ -175,7 +185,13 @@ function showLocal(): void {
   const state = local ?? { kind: "checking" };
   let parts: HTMLElement[];
   if (platform?.os === "mac" && state.kind === "missing") parts = card("bad", icons.notice, t("popup_missing_title"), t("popup_mac"));
-  else if (state.kind === "checking") parts = card("wait", icons.wait, t("popup_checking_helper"), "");
+  else if (state.kind === "no_permission") {
+    const grant = button("btn primary", t("popup_grant"));
+    grant.addEventListener("click", () => void chrome.permissions.request(helperPermission).catch(() => false).then(() => verify()));
+    const row = element("div", "buttons");
+    row.append(grant);
+    parts = card("bad", icons.notice, t("popup_no_permission_title"), t("popup_no_permission_detail"), row);
+  } else if (state.kind === "checking") parts = card("wait", icons.wait, t("popup_checking_helper"), "");
   else if (state.kind === "ready") {
     const plan = state.plan ? state.plan.charAt(0).toUpperCase() + state.plan.slice(1) : "";
     const detail = plan ? t("popup_ready_plan", state.version, nameOf(state.backend), plan) : t("popup_ready_any", state.version, nameOf(state.backend));
@@ -197,7 +213,14 @@ function showLocal(): void {
   localCard.replaceChildren(...parts);
 }
 
+// Asks the helper how it is, and connects to it once it answers.
 async function verify(): Promise<void> {
+  if (!(await chrome.permissions.contains(helperPermission))) {
+    local = { kind: "no_permission" };
+    showLocal();
+    showFooter();
+    return;
+  }
   local = { kind: "checking" };
   showLocal();
   showFooter();
@@ -205,6 +228,12 @@ async function verify(): Promise<void> {
   lastReply = reply;
   choices = reply?.status?.backends ?? [];
   local = localOf(reply ?? { ok: false, error: "helper_crashed" }, settings.backend);
+  if (local.kind === "ready" && view === "local" && connectionOf(settings) !== "local") {
+    settings.connection = "local";
+    await saveSettings({ connection: "local" });
+    showConnection();
+    return;
+  }
   showLocal();
   showFooter();
 }
@@ -227,12 +256,16 @@ async function checkPermission(): Promise<void> {
 }
 
 function showConnection(): void {
-  const connection = connectionOf(settings);
-  for (const segment of segments) segment.setAttribute("aria-checked", String(segment.dataset.connection === connection));
-  localCard.hidden = connection !== "local";
-  form.hidden = connection !== "server";
-  if (connection === "local" && local === null) void verify();
-  if (connection === "server") void checkPermission();
+  const saved = connectionOf(settings);
+  tagline.textContent = t(saved === "none" ? "popup_tagline_basic" : "popup_tagline");
+  withoutAi.hidden = view !== "none";
+  withAi.hidden = view === "none";
+  notice.hidden = saved !== "none";
+  for (const segment of segments) segment.setAttribute("aria-checked", String(segment.dataset.connection === view));
+  localCard.hidden = view !== "local";
+  form.hidden = view !== "server";
+  if (view === "local" && local === null) void verify();
+  if (view === "server") void checkPermission();
   showFooter();
 }
 
@@ -293,12 +326,33 @@ reloadTab.addEventListener("click", () => {
   if (tabId !== undefined) void chrome.tabs.reload(tabId).then(() => window.close());
 });
 
+connect.addEventListener("click", () => {
+  view = "choose";
+  showConnection();
+});
+
+disconnect.addEventListener("click", () => {
+  view = "none";
+  settings.connection = "none";
+  void saveSettings({ connection: "none" });
+  showConnection();
+});
+
+// Each way to an AI starts working only when it is ready: the helper once it answers, the server once its address and key are saved.
 for (const segment of segments) {
   segment.addEventListener("click", () => {
-    const connection = segment.dataset.connection as Connection;
-    settings.connection = connection;
-    void saveSettings({ connection });
+    view = segment.dataset.connection as Connection;
+    if (view === "server" && settings.serverUrl && settings.accessKey) {
+      settings.connection = "server";
+      void saveSettings({ connection: "server" });
+    }
+    if (view !== "local") {
+      showConnection();
+      return;
+    }
+    local = null;
     showConnection();
+    void chrome.permissions.request(helperPermission).catch(() => false).then(() => verify());
   });
 }
 
@@ -344,6 +398,7 @@ async function start(): Promise<void> {
   last = (((await chrome.storage.session.get("status")) as { status?: Status }).status) ?? null;
   serverUrl.value = settings.serverUrl;
   accessKey.value = settings.accessKey;
+  view = connectionOf(settings);
   showSwitches();
   showConnection();
   void showReload();

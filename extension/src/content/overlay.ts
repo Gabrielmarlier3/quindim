@@ -11,7 +11,7 @@ const hoverOpens = 250;
 const hoverCloses = 300;
 const fixedPrefix = "fixed:";
 
-const empty: Snapshot = { marks: [], fixes: [], field: null, badge: { kind: "hidden" }, progress: { checked: 0, total: 0, checking: false }, error: null };
+const empty: Snapshot = { marks: [], fixes: [], field: null, badge: { kind: "hidden" }, progress: { checked: 0, total: 0, checking: false }, basic: false, error: null };
 
 // Everything the extension draws on a page: underlines, the badge of the field, the card of one issue and the list of all.
 export class Overlay {
@@ -227,12 +227,15 @@ export class Overlay {
     const tag = element("span", "tag");
     tag.append(element("span", `dot ${issue.kind}`), element("span", "", t(`kind_${issue.kind}`)));
     const fix = element("div", "fix");
-    const apply = button("apply", issue.suggestion === "" ? t("action_remove") : issue.suggestion, t("action_apply_title"));
-    apply.addEventListener("click", () => {
-      this.hideCard();
-      void this.actions.apply([issue]);
-    });
-    fix.append(element("del", "", issue.original), apply);
+    fix.append(element("del", "", issue.original));
+    for (const suggestion of issue.options ?? [issue.suggestion]) {
+      const apply = button("apply", suggestion === "" ? t("action_remove") : suggestion, t("action_apply_title"));
+      apply.addEventListener("click", () => {
+        this.hideCard();
+        void this.actions.apply([{ ...issue, suggestion }]);
+      });
+      fix.append(apply);
+    }
     const nodes: HTMLElement[] = [tag, fix];
     if (issue.reason) nodes.push(element("p", "reason", issue.reason));
     const actions = element("div", "actions");

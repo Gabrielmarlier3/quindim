@@ -1,10 +1,15 @@
 import { Fixer } from "./fix";
+import { Known } from "./known";
+import { english, portuguese, type Language } from "./language";
 import { tokensOf } from "./tokens";
 
-// The dictionary of misspellings with a single fix, the frequent words, and the words that only the person may write.
+// The dictionary of misspellings with a single fix, the frequent words of each language, every word of each, and the words that only the person may write.
 export interface Lists {
   dictionary: Map<string, string>;
-  fixer: Fixer;
+  portuguese: Fixer;
+  english: Fixer;
+  allPortuguese: Known;
+  allEnglish: Known;
   never: Set<string>;
 }
 
@@ -13,8 +18,8 @@ const tab = 9;
 const firstShare = 65;
 
 async function unpack(packed: ArrayBuffer): Promise<Uint8Array> {
-  const lines = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Uint8Array(await new Response(lines).arrayBuffer());
+  const bytes = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(bytes).arrayBuffer());
 }
 
 // The words nothing automatic may write, one per line.
@@ -22,18 +27,31 @@ export function readNever(text: string): Set<string> {
   return new Set(text.split(/\s+/).filter(Boolean));
 }
 
-// Reads the lists gendict wrote. In words.pack each word is how many bytes it shares with the one before, as a letter from A on, the rest of it and, for a
-// frequent one, how often it is used, in quarters of a power of two.
-export async function readLists(dictionaryPack: ArrayBuffer, wordsPack: ArrayBuffer, never: Set<string>): Promise<Lists> {
-  const text = new TextDecoder();
+// Reads the lists gendict wrote, each asked for by its path.
+export async function readLists(read: (path: string) => Promise<ArrayBuffer>, never: Set<string>): Promise<Lists> {
+  const [entries, ofPortuguese, ofEnglish, allPortuguese, allEnglish] = await Promise.all(
+    ["data/dictionary.pack", "data/words.pack", "data/english.pack", "full/portuguese.pack", "full/english.pack"].map(async (path) => unpack(await read(path))),
+  ) as [Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array];
   const dictionary = new Map<string, string>();
-  for (const line of text.decode(await unpack(dictionaryPack)).split("\n")) {
+  for (const line of new TextDecoder().decode(entries).split("\n")) {
     const cut = line.indexOf("\t");
     if (cut > 0) dictionary.set(line.slice(0, cut), line.slice(cut + 1));
   }
+  return {
+    dictionary,
+    portuguese: fixerOf(portuguese, ofPortuguese, never),
+    english: fixerOf(english, ofEnglish, never),
+    allPortuguese: new Known(allPortuguese),
+    allEnglish: new Known(allEnglish),
+    never,
+  };
+}
+
+// Reads the frequent words of a language and those to leave alone, each written as what it adds to the one before.
+function fixerOf(language: Language, bytes: Uint8Array, never: Set<string>): Fixer {
+  const text = new TextDecoder();
   const frequent = new Map<string, number>();
   const others = new Set<string>();
-  const bytes = await unpack(wordsPack);
   const word = new Uint8Array(256);
   for (let start = 0; start < bytes.length; ) {
     let length = bytes[start]! - firstShare;
@@ -50,7 +68,7 @@ export async function readLists(dictionaryPack: ArrayBuffer, wordsPack: ArrayBuf
     else others.add(read);
     start = at + 1;
   }
-  return { dictionary, fixer: new Fixer(frequent, others, never), never };
+  return new Fixer(language, frequent, others, never);
 }
 
 // Whether putting a suggestion in place of a text would write a word that only the person may write: one of the list that the text does not have.

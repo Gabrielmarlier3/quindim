@@ -80,8 +80,8 @@ describe("nativeRequest", () => {
 });
 
 describe("connectionOf", () => {
-  it("defaults to this computer but keeps a server set up before the choice existed", () => {
-    expect(connectionOf({ connection: "", serverUrl: "" })).toBe("local");
+  it("defaults to no AI but keeps a server set up before the choice existed", () => {
+    expect(connectionOf({ connection: "", serverUrl: "" })).toBe("none");
     expect(connectionOf({ connection: "", serverUrl: "https://server" })).toBe("server");
     expect(connectionOf({ connection: "local", serverUrl: "https://server" })).toBe("local");
   });

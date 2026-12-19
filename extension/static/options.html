@@ -28,7 +28,7 @@
     <p class="note muted" data-i18n="advanced_shortcut_note"></p>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="pause-panel" hidden>
     <div class="heading"><h2 id="pause-label" data-i18n="advanced_pause"></h2><span class="count" id="pause-value"></span></div>
     <p data-i18n="advanced_pause_hint"></p>
     <input type="range" class="range" id="pause" aria-labelledby="pause-label">
@@ -53,7 +53,14 @@
     <h2 data-i18n="advanced_about"></h2>
     <p id="about"></p>
     <p data-i18n="advanced_privacy"></p>
-    <p class="links"><a id="source" target="_blank" data-i18n="advanced_source"></a><a id="installers" target="_blank" data-i18n="advanced_installers"></a></p>
+    <p class="links"><a id="privacy" target="_blank" data-i18n="advanced_policy"></a><a id="source" target="_blank" data-i18n="advanced_source"></a><a id="installers" target="_blank" data-i18n="advanced_installers"></a></p>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="advanced_credits"></h2>
+    <p data-i18n="advanced_credits_hint"></p>
+    <ul class="credits" id="credits"></ul>
+    <p class="links"><a href="lists/data/LICENSES.txt" target="_blank" data-i18n="advanced_licenses"></a></p>
   </section>
 </main>
 <script src="options.js"></script>

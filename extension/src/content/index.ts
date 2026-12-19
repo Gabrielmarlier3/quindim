@@ -1,4 +1,4 @@
-import { describe, pauseOf, siteEnabled, type Settings } from "../shared/settings";
+import { connectionOf, describe, pauseOf, siteEnabled, type Settings } from "../shared/settings";
 import type { CheckError, CheckResponse, Issue, Message } from "../shared/types";
 import { placeCaret, replaceInControl, replaceInEditable } from "./apply";
 import { pickAutoFixes, settle, takeBack } from "./auto";
@@ -59,6 +59,7 @@ let applying = false;
 let fixing = false;
 let composing = false;
 let autoFixOn = false;
+let basic = false;
 let typingPause = pauseOf(undefined);
 let setup = 0;
 let watcher: ReturnType<typeof setInterval> | undefined;
@@ -245,7 +246,7 @@ function render(): void {
   const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
   const checked = [...worth].filter((line) => state.results.has(line)).length;
   const error = state.error && state.errorSetup === setup ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
-  let badge = nextBadge(state.badge, located.length, state.inflight.size, error, checked, worth.size);
+  let badge = nextBadge(state.badge, located.length, state.inflight.size, error, checked, worth.size, basic);
   if (badge.kind === "clean" && state.badge.kind !== "clean") {
     state.cleanUntil = Date.now() + cleanFor;
     setTimeout(requestRender, cleanFor + 50);
@@ -259,6 +260,7 @@ function render(): void {
     field,
     badge,
     progress: { checked, total: worth.size, checking: state.inflight.size > 0 || (checked < worth.size && !error) },
+    basic,
     error,
   });
   if (located.length > 0 || fixes.length > 0 || badge.kind !== "count" || overlay.listOpen) watch(state.el);
@@ -516,7 +518,7 @@ function activate(field: Field): void {
 
 // Has the word lists read before the first word is finished, for the browser drops them after a while unused.
 function warm(): void {
-  if (autoFixOn) void send({ type: "warm" });
+  if (autoFixOn || basic) void send({ type: "warm" });
 }
 
 document.addEventListener(
@@ -555,7 +557,10 @@ document.addEventListener(
     state.model = null;
     if (Date.now() - state.lastInput > listsKept) warm();
     state.lastInput = Date.now();
-    if ((event as InputEvent).inputType === "historyUndo") declineUndone(state, textOf(state).text);
+    const { inputType } = event as InputEvent;
+    if (inputType === "historyUndo") declineUndone(state, textOf(state).text);
+    const brought = basic && (inputType === "insertFromPaste" || inputType === "insertFromDrop");
+    if (brought) for (const unit of splitSentences(textOf(state).text)) state.initial.add(unit.text);
     schedule(state, sentencePause);
     scheduleFix(state, fixPause);
     if (autoFixOn && !applying && !fixing && !composing) void quickFix(state);
@@ -663,11 +668,19 @@ function learn(words: string[] | undefined): void {
   dictionary = new Set((words ?? []).map(dictionaryKey));
 }
 
-// Forgets the errors of the connection that was replaced and checks the field being typed in again through the new one.
-function setupChanged(): void {
+async function learnConnection(): Promise<void> {
+  const stored = (await chrome.storage.local.get(["connection", "serverUrl"])) as Partial<Settings>;
+  basic = connectionOf({ connection: stored.connection ?? "", serverUrl: stored.serverUrl ?? "" }) === "none";
+}
+
+// Forgets the errors of the connection that was replaced, and what it answered when an AI came or went, and checks the field being typed in again through the new one.
+async function setupChanged(): Promise<void> {
+  const before = basic;
+  await learnConnection();
   setup += 1;
   const state = active;
   if (state) {
+    if (before !== basic) state.results.clear();
     for (const id of state.inflight.keys()) void send({ type: "abort", requestId: id });
     state.inflight.clear();
     state.error = null;
@@ -678,7 +691,7 @@ function setupChanged(): void {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes.connection || changes.serverUrl || changes.accessKey) setupChanged();
+  if (changes.connection || changes.serverUrl || changes.accessKey) void setupChanged();
   if (changes.typingPause) typingPause = pauseOf(changes.typingPause.newValue);
   if (changes.autoFix) {
     autoFixOn = changes.autoFix.newValue === true;
@@ -697,7 +710,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   requestRender();
 });
 
-void chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause", "autoFix"]).then((stored) => {
+void learnConnection().then(() => chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause", "autoFix"])).then((stored) => {
   typingPause = pauseOf(stored.typingPause);
   autoFixOn = stored.autoFix === true;
   settings = { enabled: (stored.enabled as boolean | undefined) ?? true, disabledSites: (stored.disabledSites as string[] | undefined) ?? [] };

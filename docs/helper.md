@@ -20,7 +20,7 @@ macOS is not supported yet.
    2. open the extensions page of the browser (`chrome://extensions`, `brave://extensions`, `edge://extensions`) and turn on developer mode;
    3. choose *Load unpacked* and pick the extracted folder.
 
-   Reload the tabs that were already open. The extension button tells whether the helper is ready, and offers the download when it is missing.
+   Reload the tabs that were already open. In the extension button, *Connect an AI* and *This computer* tell whether the helper is ready, and offer the download when it is missing.
 
 The installer finds each tool by itself, because a browser does not see the PATH of your terminal, and records where each one is in `config.json`; it needs at least one. A look-alike such as an editor's `copilot` shim is skipped, since it checks what each tool's `--version` prints. When Claude Code keeps its login in a folder other than `~/.claude`, pass it with `--claude-config-dir`, or run the installer where `CLAUDE_CONFIG_DIR` is set. It registers the helper for Chrome, Chromium, Brave, Edge and Vivaldi:
 - **Linux:** one manifest in the folder of each browser you have run, `~/.config/<browser>/NativeMessagingHosts`.

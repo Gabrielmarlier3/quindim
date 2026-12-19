@@ -33,4 +33,4 @@ Authorization: Bearer <access key>
 | `WARM_PROCESSES` | `claude` processes kept started and waiting, from 0 to 4. Codex keeps one app-server for every check instead |
 | `DATA_DIR` | Optional writable directory for the memory database, `memory.db`. Without it the server remembers nothing |
 
-In the extension button, choose *Server* and give the address and the key; the browser asks for access to that address.
+In the extension button, choose *Connect an AI*, then *Server*, and give the address and the key; the browser asks for access to that address.

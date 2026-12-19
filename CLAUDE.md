@@ -1,6 +1,6 @@
 # Quindim
 
-Quindim (once Proofreader, the name this folder keeps) is a grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, or Haiku or Sonnet on a server, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `quindim install`, or on a server with `quindim serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker, from a bubble drawn by an accessibility service, and from the text menu. `docs/how-it-works.md` describes the flow.
+Quindim (once Proofreader, the name this folder keeps) is a spelling and grammar checker for the browser. A Chromium extension (`extension/`) fixes accents and typos by itself, in Portuguese and English, and sends nothing. Who wants grammar connects an AI: the extension then sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, or Haiku or Sonnet on a server, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `quindim install`, or on a server with `quindim serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker, from a bubble drawn by an accessibility service, and from the text menu. `docs/how-it-works.md` describes the flow.
 
 ## Restrictions
 
@@ -18,11 +18,13 @@ Quindim (once Proofreader, the name this folder keeps) is a grammar checker for 
 - The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors. The Android bubble leaves out password, e-mail, URL, number, phone and date fields.
 - No comment in the code besides one short line stating the purpose of a function, type or package.
 - Server logs go through `log/slog`, and only for start, stop and failures.
-- The fixes without the AI run inside the extension (`extension/src/words`) and the app (`words/`), from the lists of `lists/data`; `server/internal/words` is the reference copy, used only to build and measure them. A change goes into the three, and `go run ./cmd/gencases` writes the cases all of them must answer alike.
+- The fixes without the AI run inside the extension (`extension/src/words`) and the app (`words/`), from the lists of `lists/data`, and the words in doubt only in the extension, from `lists/full`; `server/internal/words` is the reference copy, used only to build and measure them. A change goes into the three, and `go run ./cmd/gencases` writes the cases all of them must answer alike.
 - `server/internal/memory` keeps fixes under SHA-256 fingerprints and never stores a sentence. Run the live quality test (`go test -tags live ./internal/runner/`, with `LIVE_AI_BACKEND` for an AI other than Claude) after changing the prompt, the schema, the input or the model, since the memory starts over with each of them; an AI enters only above 95% of the known errors.
 
 ## Documents
 
 - `README.md` and `README.pt-BR.md`: what a person needs to install and use it, with the screenshots in `docs/images`; both change together.
 - `docs/how-it-works.md`, `docs/helper.md`, `docs/server.md`, `docs/android.md`, `docs/development.md`: the technical details, in English.
+- `PRIVACY.md` and `PRIVACY.pt-BR.md`: the privacy policy the store and the extension link to; both change together, with any change in what is sent or kept.
+- `docs/store`: the texts and images of the Chrome Web Store.
 - `server/docs/cli-contract.md`, `cli-contract-codex.md` and `cli-contract-antigravity.md`: the behavior of each AI's tool the service depends on.

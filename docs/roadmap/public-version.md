@@ -1,29 +1,24 @@
 # The public version
 
-An extension that fixes Portuguese as you type, works offline and sends nothing anywhere.
+An extension that fixes Portuguese and English as you type, works offline and sends nothing anywhere.
 
 ## Decided
 
-- It works without AI. An AI is an extra for whoever connects a server of their own.
+- It works without AI. An AI is an extra for whoever connects their own.
 - It is free and open source.
-- It comes out only after some time of daily use shows that the automatic fixes are good.
+- Automatic fixes and up to three options for a word in doubt. No grammar rules: a trimmed set of LanguageTool's would have caught 4 of the 192 grammar fixes an AI made.
+- It goes to the Chrome Web Store only after some time of daily use shows that the automatic fixes are good.
 - No AI model ships with it: the best one found is 437 MB, and about 100 MB would still be too much.
 
 ## What is ready
 
-- Automatic fixes of accents and typos, with undo, made inside the extension with no helper, server or network.
-- Names, acronyms and real words left alone, and a list of words never written without asking.
-- Personal dictionary, and turning off per site.
+- Automatic fixes of accents and typos in both languages, with undo, made inside the extension with no helper, server or network.
+- Options for a word that is in no list.
+- Names, acronyms, real words and text in other languages left alone, and a list of words never written without asking.
+- A welcome page to try it, a popup that makes sense without an AI, credits and a [privacy policy](../../PRIVACY.md).
+- The [store package](../store/README.md): texts, images and the answers of its forms.
 
 ## What is missing
 
-- **A privacy policy and a notice inside the extension.** The Chrome Web Store asks for both even when nothing leaves the computer.
-- **Credits** of the word lists, each under its own license.
-- **A popup that makes sense without AI**, with the server settings out of the way.
-
-## Open questions
-
-1. What goes in the first version: only the automatic fixes, or also rules for common grammar mistakes?
-2. What happens to a word that is wrong but has no sure fix: nothing, or an underline with up to three options?
-3. Is English in it? Most of the 62,000 entries of the dictionary are English.
-4. How is it installed: the Chrome Web Store, Firefox, or only GitHub?
+- Some weeks of daily use.
+- Sending it to the store, from the owner's developer account.

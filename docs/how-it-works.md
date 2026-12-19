@@ -28,16 +28,17 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
 
 ## Using the extension
 
+- **Without an AI:** how the extension comes. It fixes spelling by itself, as [below](#without-an-ai); everything here about grammar, punctuation and waiting for an answer is for who connects one.
 - **Underlines:** red for spelling, amber for grammar, teal for punctuation. With the caret on one, a card shows the suggestion and its reason.
 - **The list:** the badge at the corner of the field, or `Alt+Shift+K`, opens every correction of the field beside it.
   - *Apply all* and *Ignore all*, or only one kind after picking its filter, each with an undo;
   - the arrows pick a row, `Enter` applies it, `Delete` ignores it and `Ctrl+Enter` applies all;
   - *Always ignore* puts a word in your dictionary, so it is not underlined on any site.
-- **Fixing spelling on its own:** off until you turn on *Fix spelling on its own* in the extension button. Spelling fixes (accents and misspelled words) then go into the text as soon as they come back, and grammar and punctuation stay underlined for you to decide.
+- **Fixing spelling on its own:** *Fix spelling on its own*, in the extension button, on for who installs it from 0.6.0 on. Spelling fixes (accents and misspelled words) then go into the text as soon as they come back, and grammar and punctuation stay underlined for you to decide.
   - A fixed word gets a dashed green underline. Hovering it, or putting the caret on it, opens a card with the old word: *Undo* puts it back and is taken as a turned-down fix, so the word is not fixed on its own again on this computer and the server forgets the sentence; *Keep* removes the mark.
-  - A word with only one possible fix, such as "nao" or "dont", or an obvious typo, such as "porblema", does not wait for the AI: as soon as you finish it with a space, a line break or `, ; ? !`, the extension looks it up in the word lists it carries and swaps it at once. This needs no helper, no server and no network, and sends nothing. The sentence is still checked by the AI afterwards. A last word sent with nothing after it is not looked up.
+  - A word with only one possible fix, such as "nao" or "dont", or an obvious typo, such as "porblema", does not wait for the AI: as soon as you finish it with a space, a line break or `, ; ? !`, the extension looks it up in the word lists it carries and swaps it at once. This needs no helper, no server and no network, and sends nothing. With an AI, the sentence is still checked by it afterwards. A last word sent with nothing after it is not looked up.
   - A fix from the AI waits for a short pause in your typing, never touches the word at the caret or text the field already had when you first clicked in it, and keeps the caret where it was. The field's own `Ctrl+Z` undoes a fix too, and that fix is not made again in the field.
-- **The extension button:** turns checking on or off, everywhere or on the current site, and chooses between the helper of this computer and a server of your own.
+- **The extension button:** turns checking on or off, everywhere or on the current site, and connects an AI, through the helper of this computer or a server of your own. Each starts working only when it is ready: the helper once it answers, the server once its address and key are saved. *Use without AI* goes back.
 - **Advanced settings:** the shortcut, the pause before the sentence being typed is sent, the words of the dictionary and the sites turned off.
 
 ## What it reads and sends
@@ -49,24 +50,35 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
   - A sentence that ends in a period, question mark or exclamation mark goes as soon as it ends, while you write the next one;
   - the sentence you are still typing waits for a pause, one second unless you change it in the advanced settings;
   - only sentences that changed are sent, two per request, nearest the cursor first, and up to three requests at a time; the ones already checked are remembered until the browser closes, in memory, never on disk. A long pasted text gets underlined bit by bit.
-- **Where the text goes:** to the company of the AI you picked (Anthropic, OpenAI or Google), through its tool, like any prompt you type there. You can turn checking off everywhere or on one site from the extension button.
+- **Where the text goes:** nowhere without an AI. With one, to the company of the AI you picked (Anthropic, OpenAI or Google), through its tool, like any prompt you type there. You can turn checking off everywhere or on one site from the extension button.
 - **What the helper remembers:** a sentence it already checked is answered at once, without the AI. Each AI and model keeps its own sentences and words.
   - It keeps, in an SQLite database, the fixes found for each sentence under a SHA-256 fingerprint of the sentence, never the sentence itself. The fixes do hold the wrong words and their suggestions.
   - A first answer is provisional: the next time the sentence comes, the AI is asked again in the background, and only two agreeing answers confirm it.
   - A sentence unused for 90 days is forgotten, and every use renews it.
   - Words that exist in no language you write and have one correction, such as "amanha", join a list once the AI marks them so in three different sentences, and are blocked for good if it ever fixes them otherwise. A sentence is also looked up with those words fixed, so "Vou amanha cedo." is answered at once when "Vou amanhã cedo." was checked before.
   - *Ignore* or *Undo* on a fix makes the helper forget that sentence and keep the word out of the list.
-- **What is fixed without the AI:** the word lists and the search in them are inside the extension and the Android app, about 530 KB.
-  - The extension reads the lists, in about 0.2 seconds, when you click in a field with *Fix spelling on its own* on, and the browser drops them from memory some 30 seconds after the last use.
-  - A word whose fix you ignore or undo is kept on that device, the last 5,000 of them in the browser, and is not fixed on its own there again. Another device does not know about it.
-- **Obvious typos:** a word that exists in no list is compared with the 79,000 most used Portuguese words. The fix goes in only when it is all but sure, and everything else is left to the AI:
-  - the slips it undoes are missing accents, swapped letters, a doubled letter, half of a double one, a letter left out in the middle, and Portuguese spellings taken for one another, such as `g` for `j`, `ss` for `ç` or `ch` for `x`; a neighbor key is not one of them, for it was wrong too often;
-  - the right word must be common and far likelier than any other up to a few slips away, more so in a short word;
-  - a word that may not be finished, two words without the space between them, and diminutives and the like are left alone;
-  - so is any word used too often to be a slip: a typo must be at least ten times rarer than the right word.
-- **What is never touched without the AI:** a capitalized word in the middle of a sentence, a word in capitals, tags, addresses and code. The first word of a sentence only gets its accents. A Portuguese fix needs four in ten of the other words to be Portuguese, and an English one needs them not to be.
-- **Words only you write:** nothing that goes in on its own, the AI's fixes included, ever writes a word of [`never.txt`](../lists/data/never.txt), a list of swear words and others that would embarrass you, one per line. Such a suggestion is only underlined, and *Apply all* leaves it out. The extension and the app check it themselves, whatever the server.
-- **The dictionary:** about 62,000 misspellings with a single fix, names and acronyms left out, in Portuguese and English, built by `go run ./cmd/gendict` in `server/`. A word that is right in either language, such as "duvida" or "its", is left to the AI. Its sources and licenses are in [`lists/data/NOTICE.md`](../lists/data/NOTICE.md).
+
+## Without an AI
+
+The extension and the Android app fix spelling with word lists they carry. With an AI connected, this goes on working, and the words in doubt are left to the AI.
+
+- **The lists:** the extension reads them, in about 0.2 seconds, when you click in a field, and the browser drops them from memory some 30 seconds after the last use. They take about 25 MB of memory while you type.
+- **What is fixed at once:**
+  - about 63,000 known misspellings with a single fix, such as "nao", "concerteza" or "teh";
+  - typos in the 79,000 most used Portuguese words and the 50,000 most used English ones: swapped letters, a doubled letter, half of a double one, a letter left out in the middle, and spellings taken for one another, such as `g` for `j` in Portuguese or `ie` for `ei` in English. In English these last ones are undone only in long words, for they were wrong too often in short ones.
+- **What keeps it from changing a right word:**
+  - the right word must be common and far likelier than any other up to a few slips away, more so in a short word, and a typo must be at least ten times rarer than it;
+  - real words are left alone, however rare: those of both languages, with the spellings of Portugal and Britain, and names;
+  - so are a word that may not be finished, two words without the space between them, and diminutives and the like;
+  - a capitalized word in the middle of a sentence, a word in capitals, tags, addresses and code are never touched, and the first word of a sentence only gets its accents;
+  - a word is only fixed in the language of the words around it, the one that has the most of them. Text in Spanish is told apart and left alone, and so is text in other languages.
+- **Words in doubt:** a word in no list gets a red underline and up to three options, the likeliest first. Names, abbreviations, laughs and codes are left out, and nothing is underlined where too many words are unknown. They are never applied on their own nor by *Apply all*, and only show without an AI.
+- **Text you did not type:** what you paste, and what the field already had when you clicked in it, is only underlined.
+- **What you turn down:** a word whose fix you ignore or undo is kept on that device, the last 5,000 of them in the browser, and is left alone there from then on. Another device does not know about it.
+- **Words only you write:** nothing that goes in on its own, the AI's fixes included, ever writes a word of [`never.txt`](../lists/data/never.txt), a list of swear words and others that would embarrass you. Such a suggestion of an AI is only underlined, and *Apply all* leaves it out. The extension and the app check it themselves, whatever the server.
+- **What it misses:** what depends on the meaning, such as "esta" for "está", "e" for "é" or "its" for "it's", and a slip onto a neighbor key, which it only underlines.
+
+How the lists are made, their sources and licenses are in [`lists/data/NOTICE.md`](../lists/data/NOTICE.md).
 
 ## Your subscription, and its limits
 

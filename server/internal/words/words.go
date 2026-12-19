@@ -1,6 +1,7 @@
 package words
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -31,77 +32,134 @@ func (l *Lists) Never(original, suggestion string) bool {
 	return false
 }
 
-// fixOf is what a lowercase word was all but surely meant to be, or nothing, and whether it takes undoing a slip.
-func (l *Lists) fixOf(word string) (string, bool) {
-	if fix, listed := l.dictionary[word]; listed {
-		if fix == "" || l.Never(word, fix) {
-			return "", false
-		}
-		return fix, false
-	}
-	return l.fixer.Fix(word)
+// token is a word of a text, with its fix as if the text were in Portuguese and the languages it reads as.
+type token struct {
+	span       [2]int
+	text, word string
+	fix        string
+	listed     bool
+	portuguese bool
+	english    bool
 }
 
-// Sure returns the words of a text that were all but surely meant to be another, but those the person turned down. A word is only fixed in the language of the text: Portuguese when two in five of the other words are.
-func (l *Lists) Sure(text, locale string, declined func(word string) bool) []Fix {
-	tokens := memory.Tokens(text)
-	type found struct {
-		word, fix        string
-		typo, portuguese bool
-	}
-	all := make([]found, len(tokens))
-	portuguese := 0
-	for i, span := range tokens {
-		word := strings.ToLower(text[span[0]:span[1]])
-		all[i].word = word
-		if !declined(word) {
-			all[i].fix, all[i].typo = l.fixOf(word)
+// tokens finds the words of a text, with the fix of each but those the person turned down, as if the text were in Portuguese.
+func (l *Lists) tokens(text string, declined func(word string) bool) []token {
+	spans := memory.Tokens(text)
+	all := make([]token, len(spans))
+	for i, span := range spans {
+		this := token{span: span, text: text[span[0]:span[1]], word: strings.ToLower(text[span[0]:span[1]])}
+		this.fix, this.listed = l.dictionary[this.word]
+		switch {
+		case declined(this.word):
+			this.fix, this.listed = "", true
+		case !this.listed && l.english.counts[this.word] == 0:
+			this.fix, _ = l.fixer.Fix(this.word)
+		case l.Never(this.word, this.fix):
+			this.fix = ""
 		}
-		if l.common(word) || l.common(strings.ToLower(all[i].fix)) {
-			all[i].portuguese = true
+		fix := strings.ToLower(this.fix)
+		this.portuguese = l.common(this.word) || l.common(fix)
+		this.english = l.english.counts[this.word] > 0 || (this.listed && l.english.counts[fix] > 0)
+		all[i] = this
+	}
+	return all
+}
+
+// spanish are common words of Spanish that neither Portuguese nor English has.
+var spanish = map[string]bool{"el": true, "los": true, "las": true, "una": true, "unas": true, "y": true, "del": true, "con": true, "pero": true, "muy": true, "también": true, "usted": true,
+	"ustedes": true, "ellos": true, "nosotros": true, "fue": true, "hasta": true, "según": true, "cuando": true, "aunque": true, "hoy": true}
+
+// tongues says, for each word of a text, the language most of the others are in, or nil when it is neither or in Spanish.
+func (l *Lists) tongues(text string, all []token, locale string) []*language {
+	out := make([]*language, len(all))
+	portuguese, english, foreign := 0, 0, 0
+	for _, this := range all {
+		if this.portuguese {
 			portuguese++
 		}
+		if this.english {
+			english++
+		}
+		if spanish[this.word] && !strings.HasSuffix(text[:this.span[0]], "-") {
+			foreign++
+		}
 	}
-	fixes := []Fix{}
-	for i, span := range tokens {
-		this := all[i]
-		token := text[span[0]:span[1]]
-		if this.fix == "" {
-			continue
-		}
-		switch mayTouch(text, span) {
-		case nothing:
-			continue
-		case accentsOnly:
-			if l.fixer.protected[this.word] || !sameLetters(token, this.fix) {
-				continue
-			}
-		}
-		others, theirs := len(tokens)-1, portuguese
+	if foreign > 0 && 20*foreign >= len(all) {
+		return out
+	}
+	for i, this := range all {
+		others, inPortuguese, inEnglish := len(all)-1, portuguese, english
 		if this.portuguese {
-			theirs--
+			inPortuguese--
 		}
-		inPortuguese := locale == "pt-BR"
-		if others > 0 {
-			inPortuguese = 5*theirs >= 2*others
+		if this.english {
+			inEnglish--
 		}
-		if l.common(strings.ToLower(this.fix)) != inPortuguese {
+		surely := true
+		if l.english.counts[this.word] > 0 {
+			surely = 5*inPortuguese >= 3*others && inPortuguese >= 2*inEnglish
+		}
+		switch {
+		case others == 0 && locale == "pt-BR", others > 0 && 5*inPortuguese >= 2*others && (inPortuguese > inEnglish || (inPortuguese == inEnglish && locale == "pt-BR")) && surely:
+			out[i] = Portuguese
+		case 5*inEnglish >= 3*others:
+			out[i] = English
+		}
+	}
+	return out
+}
+
+// fixIn is the fix of a word for a text in a language.
+func (l *Lists) fixIn(tongue *language, this token) (fix string, typo bool) {
+	lower := strings.ToLower(this.fix)
+	switch {
+	case tongue == Portuguese && l.common(lower):
+		return this.fix, !this.listed
+	case tongue == English && l.english.counts[this.word] > 0:
+		return "", false
+	case tongue == English && !this.listed:
+		fix, _ = l.english.Fix(this.word)
+		return fix, true
+	case tongue == English && (!l.common(lower) || l.english.counts[lower] > 0):
+		return this.fix, false
+	}
+	return "", false
+}
+
+// Sure returns the words of a text that were all but surely meant to be another, but those the person turned down. A word is only fixed in the language of the text.
+func (l *Lists) Sure(text, locale string, declined func(word string) bool) []Fix {
+	all := l.tokens(text, declined)
+	tongues := l.tongues(text, all, locale)
+	fixes := []Fix{}
+	for i, this := range all {
+		freedom := mayTouch(text, this.span)
+		if freedom == nothing {
+			continue
+		}
+		fix, typo := l.fixIn(tongues[i], this)
+		if fix == "" || (freedom == accentsOnly && ((tongues[i] == Portuguese && l.fixer.protected[this.word]) || !sameLetters(this.text, fix))) {
 			continue
 		}
 		fixes = append(fixes, Fix{
-			Start:      memory.Units(text[:span[0]]),
-			End:        memory.Units(text[:span[1]]),
-			Original:   token,
-			Suggestion: memory.SameCase(token, this.fix),
-			Typo:       this.typo,
+			Start:      memory.Units(text[:this.span[0]]),
+			End:        memory.Units(text[:this.span[1]]),
+			Original:   this.text,
+			Suggestion: memory.SameCase(this.text, fix),
+			Typo:       typo,
 		})
 	}
 	return fixes
 }
 
-// common says whether a lowercase word is one of the frequent Portuguese words.
+// common says whether a lowercase word, or every one of those a fix puts in its place, is one of the frequent Portuguese words.
 func (l *Lists) common(word string) bool {
-	return l.fixer.counts[word] > 0
+	if l.fixer.counts[word] > 0 {
+		return true
+	}
+	pieces := strings.FieldsFunc(word, func(r rune) bool { return r == ' ' || r == '-' })
+	return len(pieces) > 1 && !slices.ContainsFunc(pieces, func(piece string) bool {
+		return l.fixer.counts[piece] == 0 && !(utf8.RuneCountInString(piece) == 1 && strings.Contains(Portuguese.alone, piece))
+	})
 }
 
 // What may be fixed in a token without asking.
@@ -111,7 +169,7 @@ const (
 	anything
 )
 
-// mayTouch says how much of a token may be fixed: nothing of what reads as a name, an acronym, a tag or a piece of code, and only the missing accents of the first word of a sentence, which may be a name too.
+// mayTouch says how much of a token may be fixed: nothing of a name, acronym, tag or code, and only the accents of the first word of a sentence.
 func mayTouch(text string, span [2]int) int {
 	token := text[span[0]:span[1]]
 	first, size := utf8.DecodeRuneInString(token)
@@ -120,7 +178,7 @@ func mayTouch(text string, span [2]int) int {
 	}
 	before, _ := utf8.DecodeLastRuneInString(text[:span[0]])
 	after, _ := utf8.DecodeRuneInString(text[span[1]:])
-	if strings.ContainsRune("@#-_$\\\u00ad", before) || strings.ContainsRune("-_(\u00ad", after) || unicode.IsDigit(before) || unicode.IsDigit(after) {
+	if strings.ContainsRune("@#-_$\\\u00ad\u200b\ufeff", before) || strings.ContainsRune("-_(\u00ad\u200b\ufeff", after) || unicode.IsDigit(before) || unicode.IsDigit(after) {
 		return nothing
 	}
 	switch {

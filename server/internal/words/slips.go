@@ -22,34 +22,6 @@ const (
 	otherCost   = 30
 )
 
-// mixUp is a way of writing a sound in Portuguese taken for another, without accents.
-type mixUp struct {
-	typed, meant []rune
-}
-
-// mixUps come mostly from the replacement pairs of the Portuguese dictionary of LanguageTool.
-var mixUps = func() []mixUp {
-	var out []mixUp
-	for _, pair := range strings.Fields(`ch>x x>ch ss>c c>ss sc>c c>sc xc>c c>xc ss>sc sc>ss s>ss ss>s s>c c>s lh>li li>lh nh>ni ni>nh ph>f am>ao ao>am on>ao
-		o>ou ou>o e>ei ei>e k>qu k>c qu>k w>u u>l l>u g>gu gu>g j>g g>j z>s s>z x>z z>x m>n n>m hu>u u>hu i>e e>i o>u u>o x>s s>x y>i`) {
-		typed, meant, _ := strings.Cut(pair, ">")
-		out = append(out, mixUp{[]rune(typed), []rune(meant)})
-	}
-	return out
-}()
-
-var mixUpsEnding, mixUpsStarting = func() (map[rune][]mixUp, map[rune][]mixUp) {
-	ending, starting := map[rune][]mixUp{}, map[rune][]mixUp{}
-	for _, m := range mixUps {
-		last := m.meant[len(m.meant)-1]
-		ending[last] = append(ending[last], m)
-		if len(m.meant) > 1 {
-			starting[m.meant[0]] = append(starting[m.meant[0]], m)
-		}
-	}
-	return ending, starting
-}()
-
 // holds says whether a piece sits at a place of a word.
 func holds(word []rune, at int, piece []rune) bool {
 	if at < 0 || at+len(piece) > len(word) {
@@ -90,17 +62,17 @@ func key(letter rune) (float64, float64) {
 }
 
 // Slips calls yield with every way of mistyping a word, without its accents, that Fix could undo, the word itself included; some come more than once.
-func Slips(word string, yield func(typed string)) {
+func (l *language) Slips(word string, yield func(typed string)) {
 	bare := []rune(Bare(word))
 	yield(string(bare))
-	slip(bare, sureCost, func(typed []rune, cost int) {
+	l.slip(bare, sureCost, func(typed []rune, cost int) {
 		yield(string(typed))
-		slip(typed, sureCost-cost, func(again []rune, _ int) { yield(string(again)) })
+		l.slip(typed, sureCost-cost, func(again []rune, _ int) { yield(string(again)) })
 	})
 }
 
 // slip calls yield with every change of a kind Fix undoes to a word, no costlier than room, as its own copy.
-func slip(word []rune, room int, yield func(typed []rune, cost int)) {
+func (l *language) slip(word []rune, room int, yield func(typed []rune, cost int)) {
 	put := func(cost, from, until int, middle ...rune) {
 		if cost <= room {
 			typed := make([]rune, 0, len(word)+2)
@@ -119,7 +91,7 @@ func slip(word []rune, room int, yield func(typed []rune, cost int)) {
 				put(missCost, i, i+1)
 			}
 		}
-		for _, m := range mixUps {
+		for _, m := range l.mixUps {
 			if holds(word, i, m.meant) {
 				put(mixUpCost, i, i+len(m.meant), m.typed...)
 			}

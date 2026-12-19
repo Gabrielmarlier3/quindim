@@ -13,13 +13,16 @@ type checker func(words iter.Seq[string]) (map[string]bool, error)
 
 var contractions = []string{"n't", "'re", "'ve", "'ll", "'m", "'d"}
 
+// shortTypos are the misspellings of three letters that are no abbreviation, name or word of another language.
+var shortTypos = strings.Fields("teh hte tge tje tne tbe thq yhe adn hsa hda hsi yuo oyu yur wth whn nwe ect dne edn otu tey wew")
+
 const (
-	shortestTypo = 3
+	shortestTypo = 4
 	dominance    = 100
 )
 
-// build maps each misspelling to its only fix, or to "" for a word that is right both with and without the accent, or is a name or an acronym without it.
-func build(portuguese []string, counts map[string]int, english, typos []string, pt checker) (map[string]string, error) {
+// build maps each misspelling to its only fix, or to "" for a word to leave alone; the two lists kept by hand have the last word.
+func build(portuguese []string, counts map[string]int, english, typos, hardly, mistakes []string, pt checker) (map[string]string, error) {
 	accented := map[string][]string{}
 	var candidates []string
 	listed := map[string]bool{}
@@ -60,7 +63,7 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 	for _, line := range typos {
 		wrong, right, found := strings.Cut(line, "->")
 		if found && !strings.Contains(right, ",") && letters(wrong) && letters(strings.ReplaceAll(right, "'", "")) &&
-			utf8.RuneCountInString(wrong) >= shortestTypo && !listed[wrong] {
+			(utf8.RuneCountInString(wrong) >= shortestTypo || slices.Contains(shortTypos, wrong)) && !listed[wrong] {
 			misspelled[strings.ToLower(wrong)] = right
 		}
 	}
@@ -97,12 +100,19 @@ func build(portuguese []string, counts map[string]int, english, typos []string, 
 			entries[bare] = fix
 		}
 	}
-	for bare, words := range accented {
-		fix := top(words, counts)
-		if exists(bare) || name(bare) || ownWord(bare, fix, counts) || !dominant(words, counts) || (proper[fix] && inEnglish[title(bare)]) {
+	for bare, spellings := range accented {
+		fix := top(spellings, counts)
+		if exists(bare) || name(bare) || ownWord(bare, fix, counts) || !dominant(spellings, counts) || (proper[fix] && inEnglish[title(bare)]) {
 			fix = ""
 		}
 		entries[bare] = fix
+	}
+	for _, word := range hardly {
+		entries[words.Bare(word)] = word
+	}
+	for _, line := range mistakes {
+		wrong, right, _ := strings.Cut(line, "\t")
+		entries[wrong] = right
 	}
 	return entries, nil
 }

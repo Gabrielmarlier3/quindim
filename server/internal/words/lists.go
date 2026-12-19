@@ -1,5 +1,4 @@
-// Package words fixes, without any AI, the words that were all but surely meant to be another. It is what gendict builds the lists with and what the copies
-// of the same algorithm in the extension and in the Android app must answer like.
+// Package words fixes the words that were all but surely meant to be another, without any AI; its copies in the clients must answer alike.
 package words
 
 import (
@@ -32,10 +31,11 @@ func Uses(quarters int) int {
 	return int(math.Round(math.Pow(2, float64(quarters)/4)))
 }
 
-// Lists is the dictionary of misspellings with a single fix, the frequent words, and the words that only the person may write.
+// Lists is the dictionary of misspellings with a single fix, the frequent words of each language, and the words that only the person may write.
 type Lists struct {
 	dictionary map[string]string
 	fixer      *Fixer
+	english    *Fixer
 	never      map[string]bool
 }
 
@@ -53,9 +53,22 @@ func Open(folder string) (*Lists, error) {
 	}); err != nil {
 		return nil, err
 	}
+	fixer, err := openFixer(Portuguese, filepath.Join(folder, "words.pack"), never)
+	if err != nil {
+		return nil, err
+	}
+	english, err := openFixer(English, filepath.Join(folder, "english.pack"), never)
+	if err != nil {
+		return nil, err
+	}
+	return &Lists{dictionary: dictionary, fixer: fixer, english: english, never: never}, nil
+}
+
+// openFixer reads the frequent words of a language and the others to leave alone.
+func openFixer(of *language, path string, never map[string]bool) (*Fixer, error) {
 	counts, protected := map[string]int{}, map[string]bool{}
 	word := ""
-	if err := unpack(filepath.Join(folder, "words.pack"), func(line string) error {
+	if err := unpack(path, func(line string) error {
 		rest, uses, frequent := strings.Cut(line, "\t")
 		if rest == "" || int(rest[0]-'A') > len(word) {
 			return fmt.Errorf("the word after %q is broken", word)
@@ -71,7 +84,7 @@ func Open(folder string) (*Lists, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return &Lists{dictionary: dictionary, fixer: NewFixer(counts, protected, never), never: never}, nil
+	return NewFixer(of, counts, protected, never), nil
 }
 
 // OpenNever reads the words, one per line, that nothing automatic may write.
@@ -110,7 +123,16 @@ func unpack(path string, read func(line string) error) error {
 	return nil
 }
 
-// All returns, in order, the frequent words, the others to leave alone and the misspellings of the dictionary.
-func (l *Lists) All() (frequent, protected, misspelled []string) {
-	return slices.Sorted(maps.Keys(l.fixer.counts)), slices.Sorted(maps.Keys(l.fixer.protected)), slices.Sorted(maps.Keys(l.dictionary))
+// Words is what a language has to make texts up from, in order: its frequent words and the others to leave alone.
+type Words struct {
+	Frequent, Protected []string
+	Slips               func(word string, yield func(typed string))
+}
+
+// All returns the words of Portuguese and of English, and the misspellings of the dictionary in order.
+func (l *Lists) All() (portuguese, english Words, misspelled []string) {
+	of := func(f *Fixer) Words {
+		return Words{slices.Sorted(maps.Keys(f.counts)), slices.Sorted(maps.Keys(f.protected)), f.language.Slips}
+	}
+	return of(l.fixer), of(l.english), slices.Sorted(maps.Keys(l.dictionary))
 }

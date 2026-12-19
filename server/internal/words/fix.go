@@ -16,6 +16,8 @@ const (
 	rivalCost  = 32
 	partOf     = 50
 	gluedWords = 500
+	longMixUp  = 8
+	shortPiece = 3
 )
 
 // A score is the logarithm of how often a word is used less what the slip costs, in billionths, so that every copy of the algorithm compares the same whole numbers.
@@ -48,7 +50,7 @@ const (
 	kinds = 1<<iota - 1
 )
 
-// path is how a typed beginning became a listed one: the kinds of slip in its lowest bits, how many above them and their cost above those, so that the cheaper path is the smaller number.
+// path is how a typed beginning became a listed one: its kinds of slip, how many and their cost, so that the cheaper path is the smaller number.
 type path int
 
 const (
@@ -64,7 +66,7 @@ func (p path) cost() int  { return int(p / oneTenth) }
 func (p path) slips() int { return int(p % oneTenth / oneSlip) }
 func (p path) kind() path { return p & kinds }
 
-// node is a letter of the tree of frequent words: its first child and next sibling, 0 for none, the words ending in it, and how often the most used word that goes on from it is used, also as a score.
+// node is a letter of the tree of frequent words, with its first child, its next sibling, the words that end there and the most used one that goes on.
 type node struct {
 	letter rune
 	child  int32
@@ -76,6 +78,7 @@ type node struct {
 
 // Fixer undoes a slip in a word, only when it is all but sure of what was meant.
 type Fixer struct {
+	language  *language
 	counts    map[string]int
 	protected map[string]bool
 	never     map[string]bool
@@ -83,9 +86,9 @@ type Fixer struct {
 	longest   int
 }
 
-// NewFixer takes how often each frequent word is used, the other words to leave alone and those never to write.
-func NewFixer(counts map[string]int, protected, never map[string]bool) *Fixer {
-	f := &Fixer{counts: counts, protected: protected, never: never, nodes: make([]node, 1)}
+// NewFixer takes the language of the words, how often each frequent word is used, the other words to leave alone and those never to write.
+func NewFixer(of *language, counts map[string]int, protected, never map[string]bool) *Fixer {
+	f := &Fixer{language: of, counts: counts, protected: protected, never: never, nodes: make([]node, 1)}
 	for word, count := range counts {
 		at := int32(0)
 		bare := []rune(Bare(word))
@@ -148,11 +151,19 @@ func (f *Fixer) Likely(word string) (string, bool) {
 		}
 		return true
 	})
-	ahead, allowed := lead(how, utf8.RuneCountInString(word))
+	length := utf8.RuneCountInString(word)
+	if f.language.strict && (len(word) != length || (how.kind()&mixedUp != 0 && (how.slips() > 1 || length < longMixUp))) {
+		return "", false
+	}
+	ahead, allowed := lead(how, length)
 	if !allowed || f.counts[best] < CommonEnough || f.never[best] || f.begins(typed) || f.grown(string(typed)) {
 		return "", false
 	}
-	if how.kind()&missed != 0 && !strings.HasSuffix(Bare(best), string(typed[len(typed)-1])) {
+	keeps := missed
+	if f.language.strict {
+		keeps |= mixedUp
+	}
+	if how.kind()&path(keeps) != 0 && !strings.HasSuffix(Bare(best), string(typed[len(typed)-1])) {
 		return "", false
 	}
 	alone := true
@@ -199,7 +210,7 @@ func (f *Fixer) begins(typed []rune) bool {
 func (f *Fixer) glued(word string) bool {
 	part := func(piece string) bool {
 		if utf8.RuneCountInString(piece) == 1 {
-			return strings.Contains("aeoé", piece)
+			return strings.Contains(f.language.alone, piece)
 		}
 		return f.counts[piece] >= gluedWords
 	}
@@ -211,16 +222,14 @@ func (f *Fixer) glued(word string) bool {
 	return false
 }
 
-var growths = strings.Fields("zinho zinha zinhos zinhas inho inha inhos inhas ao oes ona onas issimo issima issimos issimas mente")
-
 // grown says whether a word without accents is a listed one with an ending that any word can take, such as a diminutive, so no list has them all.
 func (f *Fixer) grown(bare string) bool {
-	for _, ending := range growths {
+	for _, ending := range f.language.growths {
 		stem, found := strings.CutSuffix(bare, ending)
 		if !found || utf8.RuneCountInString(stem) < 3 {
 			continue
 		}
-		for _, close := range []string{"", "a", "o", "e", "as", "os"} {
+		for _, close := range f.language.closings {
 			if at := f.find(stem + close); at != 0 {
 				for _, word := range f.nodes[at].words {
 					if f.counts[word] >= CommonEnough {
@@ -235,14 +244,15 @@ func (f *Fixer) grown(bare string) bool {
 
 // search is one walk down the tree, with a row of the distance table for each letter on the way, for words whose score is a floor or more.
 type search struct {
-	counts map[string]int
-	nodes  []node
-	typed  []rune
-	extra  []path
-	table  []path
-	limit  path
-	floor  int
-	found  func(word string, how path, score int) bool
+	language *language
+	counts   map[string]int
+	nodes    []node
+	typed    []rune
+	extra    []path
+	table    []path
+	limit    path
+	floor    int
+	found    func(word string, how path, score int) bool
 }
 
 func (s *search) row(depth int) []path {
@@ -255,7 +265,7 @@ func (f *Fixer) within(typed []rune, limit, floor int, found func(word string, h
 	if len(typed) == 0 || len(typed) > f.longest+rivalCost/mixUpCost {
 		return
 	}
-	s := search{counts: f.counts, nodes: f.nodes, typed: typed, limit: path(limit+1) * oneTenth, floor: floor, found: found,
+	s := search{language: f.language, counts: f.counts, nodes: f.nodes, typed: typed, limit: path(limit+1) * oneTenth, floor: floor, found: found,
 		extra: make([]path, len(typed)), table: make([]path, (f.longest+2)*(len(typed)+1))}
 	for i, letter := range typed {
 		switch {
@@ -286,7 +296,7 @@ func (s *search) visit(at int32, depth int, previous rune) bool {
 			skip = path(0).with(missHalf, halved)
 		}
 		skipLast := path(0).with(missEndCost, unsure)
-		ending, starting := mixUpsEnding[here.letter], mixUpsStarting[here.letter]
+		ending, starting := s.language.ending[here.letter], s.language.starting[here.letter]
 		row[0] = plus(above[0], skip)
 		whole, least := plus(above[0], skipLast), row[0]
 		for i, letter := range s.typed {

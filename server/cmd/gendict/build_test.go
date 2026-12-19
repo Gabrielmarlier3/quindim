@@ -30,11 +30,13 @@ func TestOnlyMisspellingsWithASingleFixGetOne(t *testing.T) {
 		map[string]int{"já": 9000, "jã": 9, "avô": 500, "avó": 400},
 		[]string{"don't", "it's", "cat's", "its", "Julia", "Mae"},
 		[]string{"teh->the", "its->is", "wich->which, witch,", "nao->now"},
+		[]string{"dúvida"},
+		[]string{"derrepente\tde repente"},
 		pt)
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	want := map[string]string{"nao": "não", "duvida": "", "mae": "mãe", "julia": "", "avo": "", "dont": "don't", "teh": "the", "ja": "já"}
+	want := map[string]string{"nao": "não", "duvida": "dúvida", "mae": "mãe", "julia": "", "avo": "", "dont": "don't", "teh": "the", "ja": "já", "derrepente": "de repente"}
 	for word, fix := range want {
 		if got, found := entries[word]; !found || got != fix {
 			t.Errorf("%s: got %q (found %v), want %q", word, got, found, fix)
@@ -49,7 +51,7 @@ func TestOnlyMisspellingsWithASingleFixGetOne(t *testing.T) {
 
 func TestRealWordsASlipAwayAreProtected(t *testing.T) {
 	counts := map[string]int{"comprimento": 50000, "situação": 9000, "acabar": 90000, "colidiram": 198, "raro": 25, "inventada": 4000, "pouquissimo": 3, "acabbar": 9500, "acabarr": 5}
-	pt := accepting("Comprimento", "Situação", "Acabar", "Colidiram", "Raro", "COMPRIMENNTO", "SITUAÇÃÕ", "SITUÁÇÃO", "COLIDIAM")
+	pt := accepting("Comprimento", "Situação", "Acabar", "Colidiram", "Raro")
 	known, err := frequent(counts, pt)
 	if err != nil {
 		t.Fatalf("frequent: %v", err)
@@ -57,10 +59,9 @@ func TestRealWordsASlipAwayAreProtected(t *testing.T) {
 	if len(known) != 5 || known["comprimento"] != words.Uses(words.Quarters(50000)) {
 		t.Fatalf("known %v", known)
 	}
-	protected, err := protect(known, counts, nil, pt, accepting("COMPRIMETNO"), 2, []string{"Situasão"})
-	if err != nil {
-		t.Fatalf("protect: %v", err)
-	}
+	real := slipsIn(known, 2, map[string]bool{"comprimennto": true, "situáção": true, "colidiam": true}, map[string]bool{"comprimetno": true})
+	real["situasão"] = true
+	protected := protect(words.NewFixer(words.Portuguese, known, nil, nil), known, counts, 2, real)
 	for _, word := range []string{"comprimennto", "situáção", "colidiam", "comprimetno", "situasão", "acabbar"} {
 		if !protected[word] {
 			t.Errorf("%s is not protected: %v", word, protected)
@@ -74,7 +75,7 @@ func TestRealWordsASlipAwayAreProtected(t *testing.T) {
 func TestNamesAndWordsUsedWithoutTheAccentAreLeftAlone(t *testing.T) {
 	entries, err := build([]string{"anã", "romã", "não", "pé", "luís", "três"},
 		map[string]int{"anã": 558, "ana": 6115, "romã": 900, "não": 900000, "nao": 2000, "pé": 60000, "luís": 1300, "luis": 3400, "três": 90000},
-		nil, []string{"aneel->anneal"}, accepting("anã", "romã", "não", "pé", "Luís", "três", "Roma", "PE", "ANEEL"))
+		nil, []string{"aneel->anneal"}, nil, nil, accepting("anã", "romã", "não", "pé", "Luís", "três", "Roma", "PE", "ANEEL"))
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}

@@ -38,7 +38,12 @@ func TestSureFixesTyposButNotNamesTagsOrAcronyms(t *testing.T) {
 		"falei com a ana e o antonio em roma ":                     "",
 		"a UE e o PE e o CE subiram o ipca ":                       "",
 		"aquela dobrinha da quimio que eu investig ":               "",
-		"the problm is that california and india are far ":         "",
+		"the problm is that california and india are far ":         "problm>problem",
+		"i recieved teh packge yesterday, tahnks for yuor help ":   "recieved>received teh>the packge>package tahnks>thanks yuor>your",
+		"another rumour says they will organise the colour ":       "",
+		"el problema es que los niños necesita negocios ":          "",
+		"fui na padaria e comprei cafe ate tarde ":                 "cafe>café ate>até",
+		"a forca e a copia do macos ":                              "",
 		"i dont know what they said about teh man ":                "dont>don't teh>the",
 		"nao sei se dont existe aqui ":                             "nao>não",
 	} {

@@ -14,32 +14,37 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -47,8 +52,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -68,20 +75,20 @@ import dev.marliere.proofreader.ui.Glyph
 import dev.marliere.proofreader.ui.GlyphButton
 import dev.marliere.proofreader.ui.GlyphIcon
 import dev.marliere.proofreader.ui.LocalPalette
-import dev.marliere.proofreader.ui.Palette
 import dev.marliere.proofreader.ui.PrimaryButton
 import dev.marliere.proofreader.ui.SecondaryButton
+import dev.marliere.proofreader.ui.TextAction
 import kotlinx.coroutines.delay
 
-private val countColor = Color(0xFFE5484D)
-private val checkingColor = Color(0xFF8B8D98)
+private val countColor = Color(0xFFD13B40)
+private val checkingColor = Color(0xFF6B6E78)
 private val problemColor = Color(0xFF60646C)
-private val cleanColor = Color(0xFF30A46C)
+private val cleanColor = Color(0xFF1F7F52)
 private const val WAVE_MS = 900
 private const val CLEAN_STAYS_MS = 1_200L
 private const val CLEAN_FADES_MS = 300
 private const val WAVE_STEP_MS = 150
-private const val PANEL_DP = 320
+private const val PANEL_DP = 340
 
 sealed interface Badge {
     data object Hidden : Badge
@@ -106,7 +113,7 @@ fun nextBadge(previous: Badge, issues: Int, progress: Progress, asked: Boolean, 
 
 interface BubbleActions {
     fun open()
-    fun apply()
+    fun apply(option: String? = null)
     fun ignore()
     fun previous()
     fun next()
@@ -128,6 +135,7 @@ class BubbleModel {
     var refused by mutableStateOf(false)
     var maxHeight by mutableIntStateOf(0)
     var progress by mutableStateOf<Progress?>(null)
+    var failure by mutableStateOf<CheckResult.Failed?>(null)
     var fixes by mutableStateOf<List<Fix>>(emptyList())
 }
 
@@ -165,30 +173,39 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .defaultMinSize(minWidth = 26.dp)
-                .height(26.dp)
-                .shadow(3.dp, RoundedCornerShape(13.dp))
-                .clip(RoundedCornerShape(13.dp))
-                .background(color)
-                .padding(horizontal = 7.dp),
-            contentAlignment = Alignment.Center,
-        ) {
+        Pill(color) {
             when {
-                fixed -> GlyphIcon(Glyph.UNDO, Color.White, 16.dp, stroke = 3f)
+                fixed -> GlyphIcon(Glyph.UNDO, Color.White, 17.dp, stroke = 2.8f)
                 badge == Badge.Checking -> Wave()
-                badge == Badge.Clean -> GlyphIcon(Glyph.CHECK, Color.White, 16.dp, stroke = 3f)
+                badge == Badge.Clean -> GlyphIcon(Glyph.CHECK, Color.White, 17.dp, stroke = 3f)
                 badge is Badge.Count && badge.pending -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(4.dp))
                     Wave(dot = 3.dp, gap = 2.dp)
                 }
-                else -> Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                else -> Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
+
+@Composable
+private fun Pill(color: Color, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .defaultMinSize(minWidth = 28.dp)
+            .height(28.dp)
+            .shadow(3.dp, CircleShape)
+            .clip(CircleShape)
+            .background(color)
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+// The bubble as it looks after a fix of its own, to show in the app.
+@Composable
+fun FixedPill() = Pill(cleanColor) { GlyphIcon(Glyph.UNDO, Color.White, 17.dp, stroke = 2.8f) }
 
 // Three dots that rise one after the other, while the server has not answered yet.
 @Composable
@@ -221,132 +238,169 @@ private fun Wave(dot: Dp = 4.dp, gap: Dp = 3.dp) {
     }
 }
 
-// The card that goes through the errors one at a time, or says why the bubble cannot check.
+// The card that goes through the errors one at a time, or says why the bubble cannot check. With more than one it keeps its height, so the buttons stay put from one to the next.
 @Composable
 fun PanelCard(model: BubbleModel, actions: BubbleActions) {
     val palette = LocalPalette.current
-    val shape = RoundedCornerShape(16.dp)
-    val most = with(LocalDensity.current) { model.maxHeight.toDp() }
+    val shape = RoundedCornerShape(20.dp)
+    val most = minOf(with(LocalDensity.current) { model.maxHeight.toDp() }, PANEL_DP.dp)
+    val issue = model.issues.getOrNull(model.index).takeIf { model.badge !is Badge.Failed }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .height(minOf(most, PANEL_DP.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .then(if (issue != null && model.issues.size > 1) Modifier.height(most) else Modifier.heightIn(max = most))
             .shadow(8.dp, shape)
             .clip(shape)
             .background(palette.surface)
-            .border(1.dp, palette.line, shape)
-            .verticalScroll(rememberScrollState())
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .border(1.dp, palette.line, shape),
     ) {
-        when (val badge = model.badge) {
-            is Badge.Failed -> {
-                Problem(palette, stringResource(R.string.fix_failed_title), errorText(LocalContext.current, badge.error, badge.resetsAt), actions) {
-                    SecondaryButton(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.fillMaxWidth())
-                }
-                Fixed(palette, model, actions)
-            }
-            else -> {
-                val issue = model.issues.getOrNull(model.index)
-                if (issue != null) Walk(palette, model, issue, actions) else Waiting(palette, model, actions)
-            }
+        val badge = model.badge
+        when {
+            issue != null -> Walk(model, issue, actions)
+            badge is Badge.Failed -> Failure(model, badge, actions)
+            else -> Waiting(model, actions)
         }
     }
+}
+
+// What may not fit in the card, between what stays at its top and at its bottom.
+@Composable
+private fun ColumnScope.Middle(fill: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.weight(1f, fill).verticalScroll(rememberScrollState()), content = content)
+
+@Composable
+private fun ColumnScope.Failure(model: BubbleModel, badge: Badge.Failed, actions: BubbleActions) {
+    Head(actions) { Title(stringResource(R.string.fix_failed_title)) }
+    Middle {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Reason(errorText(LocalContext.current, badge.error, badge.resetsAt), Modifier.padding(horizontal = 4.dp))
+            SecondaryButton(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.fillMaxWidth())
+        }
+        Fixed(model, actions)
+    }
+}
+
+@Composable
+private fun Head(actions: BubbleActions, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        content()
+        GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close)) { actions.close() }
+    }
+}
+
+@Composable
+private fun RowScope.Title(text: String) {
+    Text(text, color = LocalPalette.current.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+}
+
+@Composable
+private fun Reason(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.muted) {
+    Text(text, color = color, fontSize = 14.sp, lineHeight = 21.sp, modifier = modifier)
+}
+
+@Composable
+private fun Line() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(LocalPalette.current.soft))
 }
 
 // The panel with no error to show: whether the check is still on, when there is a server to check, and what was fixed on its own.
 @Composable
-private fun Waiting(palette: Palette, model: BubbleModel, actions: BubbleActions) {
-    val title = when (model.progress?.complete) {
-        null -> R.string.walk_fixed
-        false -> R.string.bubble_checking
-        true -> R.string.bubble_clean
+private fun ColumnScope.Waiting(model: BubbleModel, actions: BubbleActions) {
+    val checking = model.progress?.complete == false
+    Head(actions) { Title(stringResource(if (model.progress == null) R.string.walk_fixed else if (checking) R.string.bubble_checking else R.string.bubble_clean)) }
+    Middle {
+        if (checking) Reason(stringResource(R.string.bubble_checking_text), Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp))
+        Fixed(model, actions, titled = model.progress == null)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(title),
-            color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-        )
-        GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close), filled = false) { actions.close() }
-    }
-    Fixed(palette, model, actions, titled = model.progress == null)
 }
 
 // The words swapped on their own, the latest first, each with its way back.
 @Composable
-private fun Fixed(palette: Palette, model: BubbleModel, actions: BubbleActions, refused: Boolean = model.refused, titled: Boolean = false) {
+private fun Fixed(model: BubbleModel, actions: BubbleActions, refused: Boolean = model.refused, titled: Boolean = false) {
     if (model.fixes.isEmpty()) return
-    if (refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
-    if (!titled) Text(stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val palette = LocalPalette.current
+    if (!titled) {
+        Line()
+        Text(
+            stringResource(R.string.walk_fixed), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp),
+        )
+    }
+    if (refused) Reason(stringResource(R.string.walk_refused), Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), palette.warn)
     for (fix in model.fixes.asReversed()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${fix.original} → ${fix.suggestion}", color = palette.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            SecondaryButton(stringResource(R.string.walk_undo), { actions.undo(fix) })
-        }
-        if (fix.original.none(Char::isWhitespace)) {
-            Text(
-                stringResource(R.string.walk_ignore_word, fix.original),
-                color = palette.link, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.ignoreFix(fix) }.padding(vertical = 6.dp),
-            )
+        Line()
+        Row(Modifier.padding(start = 18.dp, end = 14.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = palette.muted)) { append("${fix.original} → ") }
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(fix.suggestion) }
+                    },
+                    color = palette.text, fontSize = 17.sp, lineHeight = 24.sp,
+                )
+                if (fix.original.none(Char::isWhitespace)) {
+                    TextAction(stringResource(R.string.walk_ignore_always), { actions.ignoreFix(fix) }, label = stringResource(R.string.walk_ignore_word, fix.original), size = 13.sp)
+                }
+            }
+            SecondaryButton(stringResource(R.string.walk_undo), { actions.undo(fix) }, glyph = Glyph.UNDO, small = true)
         }
     }
 }
 
 @Composable
-private fun Walk(palette: Palette, model: BubbleModel, issue: Issue, actions: BubbleActions) {
+private fun ColumnScope.Walk(model: BubbleModel, issue: Issue, actions: BubbleActions) {
+    val palette = LocalPalette.current
     val total = model.issues.size
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Head(actions) {
         Dot(kindColor(palette, issue.kind))
         Spacer(Modifier.width(8.dp))
-        Text(
-            stringResource(R.string.walk_position, stringResource(kindLabel(issue.kind)), model.index + 1, total),
-            color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-        )
+        Title(stringResource(kindLabel(issue.kind)))
         if (total > 1) {
-            GlyphButton(Glyph.BACK, stringResource(R.string.walk_previous), filled = false) { actions.previous() }
-            Spacer(Modifier.width(6.dp))
-            GlyphButton(Glyph.FORWARD, stringResource(R.string.walk_next), filled = false) { actions.next() }
-            Spacer(Modifier.width(6.dp))
+            GlyphButton(Glyph.PREVIOUS, stringResource(R.string.walk_previous)) { actions.previous() }
+            Text(stringResource(R.string.walk_position, model.index + 1, total), color = palette.muted, fontSize = 14.sp)
+            GlyphButton(Glyph.NEXT, stringResource(R.string.walk_next)) { actions.next() }
         }
-        GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close), filled = false) { actions.close() }
     }
-    Text(
-        fixPreview(palette, around(model.text, issue.start, issue.end), issue, stringResource(R.string.fix_remove)),
-        color = palette.text, fontSize = 15.sp, lineHeight = 21.sp,
-    )
-    if (issue.reason.isNotBlank()) {
-        Text(issue.reason, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    Middle(fill = total > 1) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                fixPreview(palette, around(model.text, issue.start, issue.end), issue, stringResource(R.string.fix_remove)),
+                color = palette.text, fontSize = 18.sp, lineHeight = 27.sp,
+            )
+            if (issue.reason.isNotBlank()) Reason(issue.reason)
+            if (model.refused) Reason(stringResource(R.string.walk_refused), color = palette.warn)
+        }
+        val note = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp)
+        model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
+            Reason(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), note)
+        }
+        if (model.failure != null) {
+            Reason(stringResource(R.string.walk_alone), Modifier.padding(horizontal = 18.dp))
+            TextAction(stringResource(R.string.fix_retry), { actions.retry() }, Modifier.padding(horizontal = 18.dp))
+        }
+        Fixed(model, actions, refused = false)
     }
-    if (model.refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PrimaryButton(stringResource(R.string.walk_apply), { actions.apply() }, Modifier.weight(1f), Glyph.CHECK)
-        SecondaryButton(stringResource(R.string.walk_ignore), { actions.ignore() })
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (issue.options.isEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PrimaryButton(stringResource(R.string.walk_apply), { actions.apply() }, Modifier.weight(1f), Glyph.CHECK)
+                SecondaryButton(stringResource(R.string.walk_ignore), { actions.ignore() })
+            }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (option in issue.options) PrimaryButton(option, { actions.apply(option) })
+            }
+        }
+        val together = model.issues.count { !it.ask }
+        if (total > 1 && together > 0) SecondaryButton(pluralStringResource(R.plurals.walk_fix_all, together, together), { actions.fixAll() }, Modifier.fillMaxWidth())
     }
-    val together = model.issues.count { !it.ask }
-    if (total > 1 && together > 0) SecondaryButton(stringResource(R.string.walk_fix_all, together), { actions.fixAll() }, Modifier.fillMaxWidth())
-    model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
-        Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
+    Line()
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (issue.options.isNotEmpty()) TextAction(stringResource(R.string.walk_ignore), { actions.ignore() })
+        if (wordOf(issue) != null) TextAction(stringResource(R.string.walk_ignore_always), { actions.ignoreAlways() })
+        TextAction(stringResource(R.string.walk_off_app), { actions.turnOffApp() })
     }
-    Fixed(palette, model, actions, refused = false)
-    if (wordOf(issue) != null) SecondaryButton(stringResource(R.string.walk_ignore_always), { actions.ignoreAlways() }, Modifier.fillMaxWidth())
-    Text(
-        stringResource(R.string.walk_off_app),
-        color = palette.link, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { actions.turnOffApp() }.padding(vertical = 8.dp),
-    )
-}
-
-@Composable
-private fun Problem(palette: Palette, title: String, text: String, actions: BubbleActions, action: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        GlyphButton(Glyph.CLOSE, stringResource(R.string.fix_close), filled = false) { actions.close() }
-    }
-    Text(text, color = palette.muted, fontSize = 14.sp, lineHeight = 20.sp)
-    action()
 }
 
 const val BUBBLE_DP = 44

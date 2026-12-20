@@ -71,6 +71,16 @@ class Shared(
         return waiting
     }
 
+    // Goes on asking after an answer, or pauses after a failure.
+    fun heard(result: CheckResult) {
+        lastFailure = result as? CheckResult.Failed
+        pausedUntil = when {
+            result !is CheckResult.Failed -> 0
+            result.error in networkFailures -> now() + retryNetworkAfter
+            else -> now() + retryAfter
+        }
+    }
+
     private fun run(batch: List<String>) {
         try {
             val result = try {
@@ -82,16 +92,12 @@ class Shared(
                 is CheckResult.Ok -> {
                     batch.forEachIndexed { i, sentence ->
                         val found = result.sentences.getOrNull(i).orEmpty()
-                        remember(sentence, found.filter { it.end <= sentence.length && sentence.substring(it.start, it.end) == it.original }.map(::narrow))
+                        remember(sentence, found.filter { it.end <= sentence.length && sentence.substring(it.start, it.end) == it.original && !done(it, sentence) }.map(::narrow))
                     }
-                    pausedUntil = 0
-                    lastFailure = null
                 }
-                is CheckResult.Failed -> {
-                    pausedUntil = now() + if (result.error in networkFailures) retryNetworkAfter else retryAfter
-                    lastFailure = result
-                }
+                is CheckResult.Failed -> {}
             }
+            heard(result)
         } finally {
             batch.forEach { inflight.remove(it) }
             listeners.forEach { it() }
@@ -162,7 +168,7 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         return found to Progress(done, sentences.size, sentences.any { shared.pending(it.text) != null })
     }
 
-    // Where the sentences the server already answered about lie in the text.
+    // Where the sentences already answered about lie in the text.
     fun answered(text: String): List<IntRange> =
         splitSentences(text).filter { shared.checks.has(it.text) }.map { it.start..it.start + it.text.length }
 

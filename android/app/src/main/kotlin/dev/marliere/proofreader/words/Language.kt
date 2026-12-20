@@ -5,9 +5,13 @@ internal class MixUp(val typed: IntArray, val meant: IntArray)
 internal fun codes(text: String): IntArray = text.codePoints().toArray()
 
 // What the search for a fix must know of a language; a strict one undoes a mix-up only alone, in a long word and not at its end.
-internal class Language(pairs: String, val alone: String, growths: String, val closings: List<String>, val strict: Boolean) {
+internal class Language(pairs: String, val alone: String, growths: String, val closings: List<String>, val strict: Boolean, beginnings: String = "", endings: String = "") {
     val mixUps = pairs.split(' ').map { pair -> MixUp(codes(pair.substringBefore('>')), codes(pair.substringAfter('>'))) }
     val growths = growths.split(' ')
+
+    // What a language that makes words from others puts before and after them.
+    val beginnings = beginnings.split(' ').filter(String::isNotEmpty)
+    val endings = endings.split(' ').filter(String::isNotEmpty)
 }
 
 internal val portuguese = Language(
@@ -26,4 +30,6 @@ internal val english = Language(
     growths = "ish ness less like wise proof free",
     closings = listOf(""),
     strict = true,
+    beginnings = "re de un non over out pre anti multi co sub super mis",
+    endings = "s es ed er ers ing y able ly",
 )

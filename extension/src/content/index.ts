@@ -8,7 +8,7 @@ import { inPlace, Memory, type Fix, type How } from "./memory";
 import { finishedChunk, placeQuick } from "./quick";
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
-import { dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
+import { dictionaryKey, done, locate, type Located, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking } from "./paragraphs";
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 import { nextBadge } from "./view";
@@ -194,7 +194,7 @@ async function runCheck(state: FieldState): Promise<void> {
   state.inflight.delete(id);
   if (response?.ok) {
     picked.forEach((line, i) => {
-      state.results.set(line, (response.paragraphs[i] ?? []).map(narrow));
+      state.results.set(line, (response.paragraphs[i] ?? []).filter((issue) => !done(issue, line)).map(narrow));
       state.again.delete(line);
     });
     state.error = null;

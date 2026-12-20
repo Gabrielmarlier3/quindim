@@ -21,11 +21,16 @@ fun swapWords(node: AccessibilityNodeInfo, before: String, edits: List<Issue>, a
     if (alone && (selecting || edits.any { caret in it.start..it.end })) return null
     val value = applyIssues(before, edits)
     if (node.maxTextLength in 0 until value.length) return null
-    val put = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }
-    if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, put)) return null
     val at = caretAfter(caret, edits)
-    if (at < value.length || (node.refresh() && node.text?.toString() == value && node.textSelectionEnd != at)) placeCursor(node, at)
-    return at
+    return at.takeIf { putText(node, value, at) }
+}
+
+// Puts a whole text in a field, with the cursor where it belongs; at the end it goes by itself, and an order of its own would come late and leave it behind a key pressed since.
+fun putText(node: AccessibilityNodeInfo, value: String, at: Int): Boolean {
+    val put = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }
+    if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, put)) return false
+    if (at < value.length) placeCursor(node, at)
+    return true
 }
 
 // Puts the cursor back in a field of a web page that, a moment after showing a change, left it at the start.

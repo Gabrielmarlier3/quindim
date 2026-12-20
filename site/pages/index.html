@@ -252,6 +252,7 @@
 <ul class="q-checks">
 <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span>Acentos e erros de digitação corrigidos quando você faz uma pausa.</span></li>
 <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span>Uma bolinha ao lado do texto mostra o que mudou. Um toque desfaz.</span></li>
+<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span>Ficou em dúvida? A palavra ganha um sublinhado vermelho, e você escolhe a certa.</span></li>
 <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span>Com a sua IA, aponta também gramática e pontuação, com uma explicação curta.<span class="q-tag-srv">com servidor</span></span></li>
 <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span>Dá para desligar em qualquer app.</span></li>
 </ul>
@@ -264,10 +265,10 @@
 <div class="q-phone-app" aria-hidden="true">Nova mensagem</div>
 <div class="q-phone-body">
 <p class="q-phone-to">Para a equipe de vendas</p>
-<div class="q-phone-field"><p data-say="pause">oi pessoal, <span class="fix" data-wrong="voce"><span>você</span></span> viu que o <span class="fix" data-wrong="relatorio"><span>relatório</span></span> <span class="fix" data-wrong="nao"><span>não</span></span> chegou</p><span class="q-dot verde" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span><span class="q-tapring" aria-hidden="true"></span></div>
+<div class="q-phone-field"><p data-say="pause">oi pessoal, <span class="fix" data-wrong="voce"><span>você</span></span> viu que o <span class="fix" data-wrong="relatorio"><span>relatório</span></span> <span class="fix" data-wrong="nao"><span>não</span></span> chegou</p><span class="q-dot verde" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 5 5 5M4 11h11a4 4 0 0 1 4 4v3"/></svg></span><span class="q-tapring" aria-hidden="true"></span></div>
 <div class="q-sheet" aria-hidden="true">
 <p class="q-sheet-h">Corrigidas sozinhas</p>
-<div class="q-sheet-row"><span>nao → não</span><span class="q-sheet-btn">Desfazer</span></div><p class="q-sheet-link">Ignorar sempre “nao”</p><div class="q-sheet-row"><span>relatorio → relatório</span><span class="q-sheet-btn">Desfazer</span></div><p class="q-sheet-link">Ignorar sempre “relatorio”</p><div class="q-sheet-row"><span>voce → você</span><span class="q-sheet-btn">Desfazer</span></div><p class="q-sheet-link">Ignorar sempre “voce”</p>
+<div class="q-sheet-row"><span class="q-sheet-word"><span>nao → <b>não</b></span><span class="q-sheet-link">Ignorar sempre</span></span><span class="q-sheet-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 5 5 5M4 11h11a4 4 0 0 1 4 4v3"/></svg>Desfazer</span></div><div class="q-sheet-row"><span class="q-sheet-word"><span>relatorio → <b>relatório</b></span><span class="q-sheet-link">Ignorar sempre</span></span><span class="q-sheet-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 5 5 5M4 11h11a4 4 0 0 1 4 4v3"/></svg>Desfazer</span></div><div class="q-sheet-row"><span class="q-sheet-word"><span>voce → <b>você</b></span><span class="q-sheet-link">Ignorar sempre</span></span><span class="q-sheet-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 5 5 5M4 11h11a4 4 0 0 1 4 4v3"/></svg>Desfazer</span></div>
 </div>
 </div>
 </div>
@@ -280,16 +281,18 @@
 <thead><tr><th scope="col" style="width: 46%"><span class="q-sr">Recurso</span></th><th scope="col" style="width: 27%">Só o app</th><th scope="col" style="width: 27%">Com um servidor seu</th></tr></thead>
 <tbody>
 <tr><th scope="row">Corrigir acentos e digitação sozinho, com desfazer</th><td><span class="q-yes">Sim</span>, no celular e sem internet</td><td><span class="q-yes">Sim</span></td></tr>
-<tr><th scope="row">Sublinhar erros, gramática e pontuação</th><td><span class="q-no">Não</span></td><td><span class="q-yes">Sim</span></td></tr>
-<tr><th scope="row">Painel de erros e menu de texto</th><td><span class="q-no">Não</span></td><td><span class="q-yes">Sim</span></td></tr>
+<tr><th scope="row">Palavra em dúvida</th><td>Sublinhada, com até 3 opções para você escolher</td><td>A IA escolhe pelo contexto</td></tr>
+<tr><th scope="row">Gramática e pontuação</th><td><span class="q-no">Não</span></td><td><span class="q-yes">Sim</span></td></tr>
+<tr><th scope="row">Corrigir um trecho pelo menu de texto</th><td><span class="q-no">Não</span></td><td><span class="q-yes">Sim</span></td></tr>
 </tbody>
 </table>
 <p>Para gramática no celular, você precisa de um servidor seu: um computador seu, em casa ou na nuvem, com a IA que você já assina. É para quem gosta de montar as próprias coisas.</p>
 <div class="q-warn" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><p><strong>Com o servidor, as frases passam por ele e vão para a empresa da sua IA.</strong> Só com o app, nada sai do celular.</p></div>
 </div>
 <div class="q-shots">
-<div class="q-shotcard"><div class="q-shot"><img loading="lazy" decoding="async" src="/img/celular-gramatica.webp" alt="Tela do Quindim no Android: erros de gramática sublinhados em laranja" width="720" height="760"></div><span><span class="q-tag-srv" style="margin: 0 6px 0 0">com servidor</span>Gramática em laranja.</span></div>
-<div class="q-shotcard"><div class="q-shot"><img loading="lazy" decoding="async" src="/img/celular-painel.webp" alt="Tela do Quindim no Android: painel com um erro por vez e os botões Aplicar, Ignorar e Corrigir todos" width="720" height="800"></div><span><span class="q-tag-srv" style="margin: 0 6px 0 0">com servidor</span>Um erro por vez, com explicação.</span></div>
+<div class="q-shotcard"><div class="q-shot"><img loading="lazy" decoding="async" src="/img/celular-gramatica.webp" alt="Tela do Quindim no Android: palavras corrigidas com tracejado verde e erros de gramática sublinhados em laranja" width="720" height="632"></div><span><span class="q-tag-srv" style="margin: 0 6px 0 0">com servidor</span>Gramática em laranja.</span></div>
+<div class="q-shotcard"><div class="q-shot"><img loading="lazy" decoding="async" src="/img/celular-painel.webp" alt="Tela do Quindim no Android: painel com um erro por vez e os botões Aplicar, Ignorar e Corrigir todos" width="720" height="719"></div><span><span class="q-tag-srv" style="margin: 0 6px 0 0">com servidor</span>Um erro por vez, com explicação.</span></div>
+<div class="q-shotcard"><div class="q-shot"><img loading="lazy" decoding="async" src="/img/celular-duvida.webp" alt="Tela do Quindim no Android: uma palavra em dúvida com as opções sistema, si tema e sétima" width="720" height="638"></div><span><span class="q-tag-srv" style="margin: 0 6px 0 0">só o app</span>Em dúvida, você escolhe.</span></div>
 </div>
 </div>
 <div class="q-config" id="android-configurar">
@@ -299,12 +302,12 @@
 <li><strong>Baixe</strong> o app no celular e abra o arquivo. O Android pede para permitir a instalação. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.</li>
 <li><strong>Ligue a bolinha:</strong> no Quindim, toque em <strong>Abrir Acessibilidade</strong> e ative o Quindim. Se a chave estiver cinza, abra as informações do app, toque em ⋮ e em <strong>Permitir configurações restritas</strong>.</li>
 <li><strong>Pronto.</strong> Escreva em qualquer app: a correção já vem ligada.</li>
-<li>Opcional, para gramática: informe o endereço e a chave do seu servidor. <a href="https://github.com/Gabrielmarlier3/quindim/blob/main/docs/server.md">Como montar o servidor</a> (em inglês).</li>
+<li>Opcional, para gramática: em <strong>Gramática com a sua IA</strong>, informe o endereço e a chave do seu servidor. <a href="https://github.com/Gabrielmarlier3/quindim/blob/main/docs/server.md">Como montar o servidor</a> (em inglês).</li>
 </ol>
 </div>
 <div class="q-config-shots">
-<div class="q-shot" style="margin: 0"><img loading="lazy" decoding="async" src="/img/celular-ajustes.webp" alt="Tela do app com a bolinha e a correção ligadas" width="720" height="1040"></div>
-<div class="q-shot" style="margin: 0"><img loading="lazy" decoding="async" src="/img/celular-servidor.webp" alt="Tela do servidor com endereço e chave de acesso" width="720" height="810"></div>
+<div class="q-shot" style="margin: 0"><img loading="lazy" decoding="async" src="/img/celular-ajustes.webp" alt="Tela inicial do app: Ligado em todos os apps, com um campo para experimentar e as duas chaves principais" width="720" height="1040"></div>
+<div class="q-shot" style="margin: 0"><img loading="lazy" decoding="async" src="/img/celular-servidor.webp" alt="Tela do servidor com endereço e chave de acesso" width="720" height="735"></div>
 </div>
 </div>
 <p class="q-fine"><span>Campos de senha, e-mail, número, telefone e data nunca são lidos.</span><span>Campos com formatação, como negrito ou menção a alguém, são só sublinhados.</span><span>Alguns apps podem não mostrar a bolinha.</span></p>

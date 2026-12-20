@@ -25,9 +25,21 @@ fun apart(issues: List<Issue>): List<Issue> {
     return kept
 }
 
+// Whether a text already has what an issue would put there, as after a comma it asked for went in: the word before it is still the same.
+fun done(issue: Issue, text: String): Boolean {
+    var at = issue.suggestion.indexOf(issue.original)
+    while (at >= 0) {
+        if (text.startsWith(issue.suggestion, issue.start - at)) return true
+        if (issue.original.isEmpty()) return false
+        at = issue.suggestion.indexOf(issue.original, at + 1)
+    }
+    return false
+}
+
 // Whether an issue found in a text of some length still applies to this one, punctuation at the end of what was checked aside.
 fun holds(issue: Issue, text: String, checked: Int): Boolean {
     if (issue.start < 0 || issue.end > text.length || text.substring(issue.start, issue.end) != issue.original) return false
+    if (done(issue, text)) return false
     if (issue.kind == Kind.PUNCTUATION && issue.end >= checked && text.length > checked) return false
     if (issue.original.isEmpty()) return true
     if (issue.original.first().isLetter() && issue.start > 0 && text[issue.start - 1].isLetter()) return false

@@ -492,6 +492,8 @@ perneta
 pernetas
 pica
 picas
+piça
+piças
 picão
 picões
 pinto

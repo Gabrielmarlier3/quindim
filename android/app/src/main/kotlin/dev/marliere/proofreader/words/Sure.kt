@@ -59,10 +59,10 @@ private fun startsSentence(text: String, at: Int): Boolean {
     return end == 0 || newline || text[end - 1] in ".!?…"
 }
 
-private enum class Freedom { NOTHING, ACCENTS, ANYTHING }
+internal enum class Freedom { NOTHING, ACCENTS, ANYTHING }
 
 // How much of a token may be fixed: nothing of a name, acronym, tag or code, and only the accents of the first word of a sentence.
-private fun freedomOf(text: String, token: Token): Freedom {
+internal fun freedomOf(text: String, token: Token): Freedom {
     val first = token.text.codePointAt(0)
     val rest = token.text.substring(Character.charCount(first))
     if (rest.isEmpty() || rest != rest.replace('İ', 'i').lowercase(Locale.ROOT) || inAddress(text, token)) return Freedom.NOTHING
@@ -94,7 +94,7 @@ private fun common(lists: Lists, word: String): Boolean {
 }
 
 // A word of a text, with its fix as if the text were in Portuguese and the languages it reads as.
-private class Read(lists: Lists, declined: Set<String>, val token: Token) {
+internal class Read(lists: Lists, declined: Set<String>, val token: Token) {
     private val entry = if (token.word in declined) "" else lists.entry(token.word)
     val listed = entry != null
     val ofEnglish = lists.english.listed.common(token.word)
@@ -111,7 +111,7 @@ private class Read(lists: Lists, declined: Set<String>, val token: Token) {
 private val spanish = "el los las una unas y del con pero muy también usted ustedes ellos nosotros fue hasta según cuando aunque hoy".split(' ').toSet()
 
 // For each word of a text, the search of the language most of the others are in, or null when it is neither or in Spanish.
-private fun tonguesOf(lists: Lists, text: String, all: List<Read>, locale: String): List<Fixer?> {
+internal fun tonguesOf(lists: Lists, text: String, all: List<Read>, locale: String): List<Fixer?> {
     val foreign = all.count { it.token.word in spanish && text.getOrNull(it.token.start - 1) != '-' }
     if (foreign > 0 && 20 * foreign >= all.size) return all.map { null }
     val portuguese = all.count { it.portuguese }
@@ -129,6 +129,21 @@ private fun tonguesOf(lists: Lists, text: String, all: List<Read>, locale: Strin
     }
 }
 
+// The fix of a word for a text in a language, or "".
+internal fun fixIn(lists: Lists, tongue: Fixer?, one: Read): String {
+    val lower = one.fix.lowercase(Locale.ROOT)
+    return when (tongue) {
+        lists.portuguese -> if (common(lists, lower)) one.fix else ""
+        lists.english -> when {
+            one.ofEnglish -> ""
+            !one.listed -> lists.english.fix(one.token.word)
+            !common(lists, lower) || lists.english.listed.common(lower) -> one.fix
+            else -> ""
+        }
+        else -> ""
+    }
+}
+
 // The words of a text that were all but surely meant to be another, but those the person turned down. A word is only fixed in the language of the text.
 fun sure(lists: Lists, text: String, locale: String, declined: Set<String>): List<Fix> {
     val all = tokensOf(text).map { Read(lists, declined, it) }
@@ -137,17 +152,7 @@ fun sure(lists: Lists, text: String, locale: String, declined: Set<String>): Lis
         val token = one.token
         val freedom = freedomOf(text, token)
         if (freedom == Freedom.NOTHING) return@mapIndexedNotNull null
-        val lower = one.fix.lowercase(Locale.ROOT)
-        val fix = when (tongues[i]) {
-            lists.portuguese -> if (common(lists, lower)) one.fix else ""
-            lists.english -> when {
-                one.ofEnglish -> ""
-                !one.listed -> lists.english.fix(token.word)
-                !common(lists, lower) || lists.english.listed.common(lower) -> one.fix
-                else -> ""
-            }
-            else -> ""
-        }
+        val fix = fixIn(lists, tongues[i], one)
         if (fix.isEmpty()) return@mapIndexedNotNull null
         if (freedom == Freedom.ACCENTS && ((tongues[i] == lists.portuguese && lists.portuguese.listed.protects(token.word)) || !sameLetters(token.text, fix))) return@mapIndexedNotNull null
         val suggestion = if (freedom == Freedom.ACCENTS) fix.replaceFirstChar { it.uppercase(Locale.ROOT) } else fix

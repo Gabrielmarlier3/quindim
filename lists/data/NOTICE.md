@@ -1,6 +1,6 @@
 # Word lists
 
-`go run ./cmd/gendict` builds the `.pack` files here and in `lists/full`, gzip files under a name that Android does not unpack. `never.txt`, `lists/accents.txt` and `lists/mistakes.txt` are kept by hand. They are data under their own licenses, not under the MIT license of the code; `LICENSES.txt` has the texts. This folder goes inside the extension and the Android app, and `lists/full` inside the extension alone.
+`go run ./cmd/gendict` builds the `.pack` files here and in `lists/full`, gzip files under a name that Android does not unpack. `never.txt`, `lists/accents.txt` and `lists/mistakes.txt` are kept by hand. They are data under their own licenses, not under the MIT license of the code; `LICENSES.txt` has the texts. This folder and `lists/full` go inside the extension and the Android app.
 
 | File | What it holds |
 |---|---|

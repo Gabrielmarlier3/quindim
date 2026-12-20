@@ -5,7 +5,7 @@
 A browser extension cannot use an AI subscription by itself: the subscription sign-in only works inside each company's own command-line tool. So Quindim has two parts:
 
 - **The extension** (`extension/`) reads the fields you type in and draws the underlines, the card of one issue and the list of all of them.
-- **The Android app** (`android/`) underlines as the system spell checker and fixes selected text, through a server of your own.
+- **The Android app** (`android/`) fixes spelling by itself in any app, and checks grammar through a server of your own.
 - **The helper** (`server/`, one Go binary) runs the tool of the AI you picked and answers the extension. It runs in one of two ways:
   - **On this computer** (the default): the browser starts the helper through native messaging, and the helper uses the sign-in the tool already has. Nothing listens on the network.
   - **On a server of your own**: `quindim serve` answers HTTPS requests that carry an access key, for all your devices.
@@ -89,7 +89,7 @@ The extension and the Android app fix spelling with word lists they carry. With 
   - so are a word that may not be finished, two words without the space between them, and diminutives and the like;
   - a capitalized word in the middle of a sentence, a word in capitals, tags, addresses and code are never touched, and the first word of a sentence only gets its accents;
   - a word is only fixed in the language of the words around it, the one that has the most of them. Text in Spanish is told apart and left alone, and so is text in other languages.
-- **Words in doubt:** a word in no list gets a red underline and up to three options, the likeliest first. Names, abbreviations, laughs and codes are left out, and nothing is underlined where too many words are unknown. They are never applied on their own nor by *Apply all*, and only show without an AI.
+- **Words in doubt:** a word in no list gets a red underline and up to three options, the likeliest first. Names, abbreviations, laughs and codes are left out, and nothing is underlined where too many words are unknown. They are never applied on their own nor by *Apply all*, and only show without an AI. The Android app shows them too while its server does not answer.
 - **Words only you write:** nothing that goes in on its own, the AI's fixes included, ever writes a word of [`never.txt`](../lists/data/never.txt), a list of swear words and others that would embarrass you. Such a suggestion of an AI is only underlined, and *Apply all* leaves it out. The extension and the app check it themselves, whatever the server.
 - **What it misses:** what depends on the meaning, such as "esta" for "está", "e" for "é" or "its" for "it's", and a slip onto a neighbor key, which it only underlines.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, around, locate, narrow, openUnit, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, done, locate, narrow, openUnit, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -177,5 +177,16 @@ describe("openUnit", () => {
     const held = openUnit(units, 47);
     expect(pickLines(units, 47, () => false, held)).toEqual(["Eu vou na praia amanha."]);
     expect(pickLines(units, 47, () => false)).toEqual(["Depois a gente voltamos", "Eu vou na praia amanha."]);
+  });
+});
+
+describe("done", () => {
+  it("tells a suggestion the text already has from one it lacks", () => {
+    expect(done(issue(8, 14, "banana", "banana,"), "comprei banana maca")).toBe(false);
+    expect(done(issue(8, 14, "banana", "banana,"), "comprei banana, maca")).toBe(true);
+    expect(done(issue(8, 11, "mas", ", mas"), "tentei, mas foi")).toBe(true);
+    expect(done(issue(6, 6, "", ","), "tentei, mas")).toBe(true);
+    expect(done(issue(0, 4, "voce", "você"), "voce vem")).toBe(false);
+    expect(done(issue(0, 3, "nao", ""), "nao vem")).toBe(false);
   });
 });

@@ -97,29 +97,34 @@ Click the Quindim button, then **Connect an AI** and **This computer**, and let 
 
 ## On your phone (Android)
 
-The Android app fixes accents and typos inside your other apps, with the keyboard you already use. When you pause, the misspelled words are swapped and get a dashed green line, and a bubble next to the field shows what changed, with an **Undo** for each word. It all happens on the phone: nothing you type is sent.
+The Android app fixes accents and typos inside your other apps, with the keyboard you already use. When you pause, the misspelled words are swapped and get a dashed green line, and a bubble next to the field shows what changed, with an **Undo** for each word. A word it is not sure of gets a red line, and the bubble offers up to three options. It all happens on the phone: nothing you type is sent.
 
 1. On the phone, download [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) and open it. Android asks you to allow installs from the browser. If Play Protect warns about an unknown app, install it anyway.
 2. Turn the bubble on: open Quindim, tap **Open Accessibility**, then Quindim under *Installed apps* (or *Installed services*), and switch it on. On Android 13 and later, if the switch is grayed out, open the app's info, tap ⋮, choose **Allow restricted settings** and try again.
 
    <img src="docs/images/en/phone-accessibility.png" width="360" alt="Android's accessibility page for Quindim, switched on">
 
-That's it. The fixes are already on.
+That's it. The fixes are already on, and the app has a field to try them right there.
+
+<p align="center">
+  <img src="docs/images/en/phone-home.png" width="360" align="top" alt="The app's first screen: On in every app, a field to try it with two words fixed and the two main switches">
+  <img src="docs/images/en/phone-doubt.png" width="360" align="top" alt="The bubble's panel with a word in doubt and the options wallet, wales and let">
+</p>
 
 ### Grammar on your phone
 
-To underline mistakes and point out grammar and punctuation too, the app needs **a server of your own** running `quindim serve`, with the AI you already pay for: a computer at home or a small cloud server, reached over your network or a VPN such as Tailscale. [Setting up the server](docs/server.md).
+To point out grammar and punctuation too, and have the AI pick the words in doubt by the context, the app needs **a server of your own** running `quindim serve`, with the AI you already pay for: a computer at home or a small cloud server, reached over your network or a VPN such as Tailscale. [Setting up the server](docs/server.md).
 
 <p align="center">
-  <img src="docs/images/en/phone-bubble.png" width="360" align="top" alt="A message on the phone with mistakes underlined and a bubble showing 3">
-  <img src="docs/images/en/phone-panel.png" width="360" align="top" alt="The bubble's panel showing one mistake, with Apply, Ignore and Fix all 3">
+  <img src="docs/images/en/phone-bubble.png" width="360" align="top" alt="A message on the phone with words fixed, two grammar mistakes underlined and a bubble showing 2">
+  <img src="docs/images/en/phone-panel.png" width="360" align="top" alt="The bubble's panel showing one mistake, with Apply, Ignore and Fix all 2">
 </p>
 
-1. In the app, enter your server's address and access key, tap **Test** and then **Save**.
+1. In the app, open **Grammar with your AI**, enter your server's address and access key and tap **Save and test**.
 
-   <img src="docs/images/en/phone-settings.png" width="360" alt="The app's server settings, with an example address">
+   <img src="docs/images/en/phone-settings.png" width="360" alt="The Grammar with your AI screen, with the fields for the address and the key">
 
-2. Tap **Allow in the background**, so it keeps checking while you use other apps.
+2. On the same screen, under **In the background**, tap **Allow**, so it keeps checking while you use other apps.
 3. Restart the phone once.
 
 With a server, the app can also be the phone's spell checker and fix a selected passage from the text menu. [More about the Android app](docs/android.md).

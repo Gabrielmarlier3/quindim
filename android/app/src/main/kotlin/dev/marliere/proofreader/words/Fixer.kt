@@ -9,6 +9,10 @@ private const val PART_OF = 50
 private const val GLUED_WORDS = 500
 private const val LONG_MIX_UP = 8
 private const val PER_COST = ONE / 5
+private const val SHORT_PIECE = 3
+private const val MOST_OPTIONS = 3
+private const val COMMON_OPTION = 50
+private const val OPTIONS_WITHIN = ONE * 5 / 2
 
 // How unlikely each slip is, in tenths.
 private const val ACCENT_ONLY = 2
@@ -144,6 +148,8 @@ private class Tree(listed: Listed) {
     }
 }
 
+private class Option(val word: String, val score: Long)
+
 // Undoes a slip in a word, only when it is all but sure of what was meant. The tree is only made once a word has to be looked up.
 internal class Fixer(private val language: Language, val listed: Listed, private val never: Set<String>) {
     private val tree by lazy { Tree(listed) }
@@ -200,7 +206,7 @@ internal class Fixer(private val language: Language, val listed: Listed, private
     }
 
     // Whether a word without accents is a listed one with an ending that any word can take, such as a diminutive.
-    private fun grown(without: String): Boolean = language.growths.any { growth ->
+    fun grown(without: String): Boolean = language.growths.any { growth ->
         val stem = without.removeSuffix(growth)
         stem.length < without.length && stem.codePointCount(0, stem.length) >= 3 && language.closings.any { closing ->
             var word = tree.find(codes(stem + closing)).let { if (it == 0) 0 else tree.first[it] }
@@ -208,6 +214,55 @@ internal class Fixer(private val language: Language, val listed: Listed, private
             word != 0
         }
     }
+
+    // The frequent words an unknown one is closest to, and the two it may be without the space between them, the likeliest first.
+    fun options(word: String): List<String> {
+        val apart = apart(word)
+        val search = Search(codes(bare(word)))
+        fun look(cost: Int, floor: Long): List<Option> {
+            val close = mutableListOf<Option>()
+            search.run(cost, floor) { candidate, _, score ->
+                if (usesOf(candidate) >= COMMON_OPTION && candidate !in never) close += Option(candidate, score)
+                true
+            }
+            if (apart != null) close += apart
+            return close.sortedWith(compareByDescending(Option::score).thenBy(Option::word))
+        }
+        fun least(close: List<Option>): Long = close.first().score - OPTIONS_WITHIN
+        val near = look(SURE_COST, 0)
+        val close = look(RIVAL_COST, if (near.isEmpty()) 0 else least(near))
+        if (close.isEmpty()) return emptyList()
+        return close.take(MOST_OPTIONS).filter { it.score >= least(close) }.map(Option::word)
+    }
+
+    // Whether a word is put together from listed ones, in a language that makes words so: two of them, or one with a beginning or an ending of those it adds to any.
+    fun made(word: String): Boolean {
+        if (language.beginnings.isEmpty()) return false
+        fun listed(piece: String) = piece.length >= SHORT_PIECE && usesOf(piece) >= COMMON_OPTION
+        if ((SHORT_PIECE..word.length - SHORT_PIECE).any { listed(word.substring(0, it)) && listed(word.substring(it)) }) return true
+        if (language.beginnings.any { word.startsWith(it) && listed(word.substring(it.length)) }) return true
+        return language.endings.any { word.endsWith(it) && (listed(word.dropLast(it.length)) || listed(word.dropLast(it.length) + "e")) }
+    }
+
+    // A word as two listed ones with the space it lacks, the split whose rarer word is the most used, or null.
+    private fun apart(word: String): Option? {
+        val letters = codes(word)
+        var best = ""
+        var most = 0
+        for (i in 1 until letters.size) {
+            val left = String(letters, 0, i)
+            val right = String(letters, i, letters.size - i)
+            val least = minOf(usesOfPart(left, i), usesOfPart(right, letters.size - i))
+            if (least >= GLUED_WORDS && least > most) {
+                best = "$left $right"
+                most = least
+            }
+        }
+        return if (most == 0) null else Option(best, scoreOf(most) - PER_COST * MISS_COST)
+    }
+
+    private fun usesOfPart(piece: String, length: Int): Int =
+        if (piece in never || (length == 1 && piece !in language.alone) || (length == 2 && language.strict)) 0 else usesOf(piece)
 
     // Walks down the tree, with a row of the distance table for each letter on the way, to find the listed words close to a typed one without accents.
     private inner class Search(private val typed: IntArray) {

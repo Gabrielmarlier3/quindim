@@ -97,29 +97,34 @@ Clique no botão do Quindim, depois em **Conectar uma IA** e em **Este computado
 
 ## No celular (Android)
 
-O app de Android corrige acentos e erros de digitação dentro dos outros apps, com o teclado que você já usa. Quando você faz uma pausa, as palavras erradas são trocadas e ganham um tracejado verde, e uma bolinha ao lado do campo mostra o que mudou, com **Desfazer** em cada palavra. É tudo no próprio celular: nada do que você digita é enviado.
+O app de Android corrige acentos e erros de digitação dentro dos outros apps, com o teclado que você já usa. Quando você faz uma pausa, as palavras erradas são trocadas e ganham um tracejado verde, e uma bolinha ao lado do campo mostra o que mudou, com **Desfazer** em cada palavra. A palavra em que ele tem dúvida ganha um sublinhado vermelho, e a bolinha mostra até três opções. É tudo no próprio celular: nada do que você digita é enviado.
 
 1. No celular, baixe o [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
 2. Ligue a bolinha: abra o Quindim, toque em **Abrir Acessibilidade**, depois em Quindim em *Apps instalados* (ou *Serviços instalados*), e ative. No Android 13 em diante, se a chave estiver cinza, abra as informações do app, toque em ⋮, escolha **Permitir configurações restritas** e tente de novo.
 
    <img src="docs/images/pt-BR/phone-accessibility.png" width="360" alt="A página de acessibilidade do Android para o Quindim, ativada">
 
-Pronto. A correção já vem ligada.
+Pronto. A correção já vem ligada, e o app tem um campo para você experimentar ali mesmo.
+
+<p align="center">
+  <img src="docs/images/pt-BR/phone-home.png" width="360" align="top" alt="A tela inicial do app: Ligado em todos os apps, um campo para experimentar com três palavras corrigidas e as duas chaves principais">
+  <img src="docs/images/pt-BR/phone-doubt.png" width="360" align="top" alt="O painel da bolinha com uma palavra em dúvida e as opções sistema, si tema e sétima">
+</p>
 
 ### Gramática no celular
 
-Para sublinhar os erros e apontar também gramática e pontuação, o app precisa de **um servidor seu** rodando o `quindim serve`, com a IA que você já assina: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
+Para apontar também gramática e pontuação, e deixar a IA escolher pelo contexto as palavras em dúvida, o app precisa de **um servidor seu** rodando o `quindim serve`, com a IA que você já assina: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
 
 <p align="center">
-  <img src="docs/images/pt-BR/phone-bubble.png" width="360" align="top" alt="Uma mensagem no celular com erros sublinhados e a bolinha mostrando 8">
-  <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
+  <img src="docs/images/pt-BR/phone-bubble.png" width="360" align="top" alt="Uma mensagem no celular com as palavras corrigidas, dois erros de gramática sublinhados e a bolinha mostrando 2">
+  <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 2">
 </p>
 
-1. No app, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
+1. No app, abra **Gramática com a sua IA**, coloque o endereço e a chave de acesso do seu servidor e toque em **Salvar e testar**.
 
-   <img src="docs/images/pt-BR/phone-settings.png" width="360" alt="A configuração de servidor do app, com um endereço de exemplo">
+   <img src="docs/images/pt-BR/phone-settings.png" width="360" alt="A tela Gramática com a sua IA, com os campos do endereço e da chave">
 
-2. Toque em **Permitir em segundo plano**, para ele continuar conferindo enquanto você usa outros apps.
+2. Na mesma tela, em **Segundo plano**, toque em **Permitir**, para ele continuar conferindo enquanto você usa outros apps.
 3. Reinicie o celular uma vez.
 
 Com um servidor, o app também pode ser o corretor ortográfico do celular e corrigir um trecho selecionado pelo menu de texto. [Mais sobre o app de Android](docs/android.md) (em inglês).

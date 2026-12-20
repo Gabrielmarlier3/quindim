@@ -1,5 +1,6 @@
 package dev.marliere.proofreader.bubble
 
+import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
 import org.junit.Assert.assertEquals
@@ -100,5 +101,17 @@ class AutoFixTest {
     @Test
     fun `the cursor moves with what was applied before it`() {
         assertEquals(9, caretAfter(8, listOf(issue(0, "oque", "o que"))))
+    }
+
+    @Test
+    fun `does not offer a comma again once it went in, while the answer about the new sentence is on its way`() {
+        val comma = Issue(8, 14, "banana", "banana,", Kind.PUNCTUATION, "r")
+        val before = Issue(15, 18, "mas", ", mas", Kind.PUNCTUATION, "r")
+        val text = "comprei banana mas nao comi"
+        assertEquals(emptyList<Issue>(), carry(text, applyIssues(text, listOf(comma)), listOf(comma)))
+        assertEquals(emptyList<Issue>(), carry(text, applyIssues(text, listOf(before)), listOf(before)))
+        assertEquals(emptyList<Issue>(), carry(text, applyIssues(text, listOf(comma)), listOf(comma, before)))
+        val accent = Issue(19, 22, "nao", "não", Kind.SPELLING, "r")
+        assertEquals(listOf(accent.copy(start = 20, end = 23)), carry(text, applyIssues(text, listOf(comma)), listOf(comma, accent)))
     }
 }

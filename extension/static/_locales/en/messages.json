@@ -462,7 +462,7 @@
     "message": "About"
   },
   "advanced_version": {
-    "message": "Quindim $1, MIT license. An independent project, not affiliated with Anthropic."
+    "message": "Quindim $1, MIT license."
   },
   "advanced_privacy": {
     "message": "Password, e-mail, number, phone and card fields and code editors are never read. Without an AI, nothing you type leaves this computer. With one, the text of other fields goes to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through its tool on your computer or your own server, like any question you ask it."

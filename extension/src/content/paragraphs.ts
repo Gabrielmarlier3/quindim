@@ -139,6 +139,15 @@ export function afterApply(line: string, issues: Issue[], applied: Issue): { lin
 }
 
 
+// Whether a text already has what an issue would put there, such as a comma after the same word.
+export function done(issue: Pick<Issue, "start" | "original" | "suggestion">, text: string): boolean {
+  for (let at = issue.suggestion.indexOf(issue.original); at >= 0; at = issue.suggestion.indexOf(issue.original, at + 1)) {
+    if (issue.start >= at && text.startsWith(issue.suggestion, issue.start - at)) return true;
+    if (issue.original === "") break;
+  }
+  return false;
+}
+
 // Shrinks an issue to the words that change, so the underline and the list leave out the words it kept.
 export function narrow(issue: Issue): Issue {
   const from = issue.original;

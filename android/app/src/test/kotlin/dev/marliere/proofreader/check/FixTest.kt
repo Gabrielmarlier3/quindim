@@ -1,6 +1,8 @@
 package dev.marliere.proofreader.check
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FixTest {
@@ -85,5 +87,18 @@ class FixTest {
         assertEquals(0, keepOpen(listOf(issue("Ja", "Já")), ninguem))
         assertEquals(0, keepOpen(emptyList(), ninguem))
         assertEquals(0, keepOpen(listOf(oque), null))
+    }
+
+    @Test
+    fun `lets go of an issue once its suggestion is in the text`() {
+        val after = Issue(8, 14, "banana", "banana,", Kind.PUNCTUATION, "r")
+        assertTrue(holds(after, "comprei banana maca e uva", 20))
+        assertFalse(holds(after, "comprei banana, maca e uva", 20))
+        val before = Issue(8, 11, "mas", ", mas", Kind.PUNCTUATION, "r")
+        assertTrue(holds(before, "tentei  mas foi", 15))
+        assertTrue(done(before.copy(start = 10, end = 13), "tentei  , mas foi"))
+        assertTrue(done(Issue(6, 6, "", ",", Kind.PUNCTUATION, "r"), "tentei, mas"))
+        assertFalse(done(Issue(0, 4, "voce", "você", Kind.SPELLING, "r"), "voce vem"))
+        assertFalse(done(Issue(0, 3, "nao", "", Kind.GRAMMAR, "r"), "nao vem"))
     }
 }

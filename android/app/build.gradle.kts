@@ -61,10 +61,14 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        ignoreAssetsPatterns += listOf("!cases.json.gz", "!accents.txt", "!mistakes.txt")
+    }
+
     sourceSets {
         getByName("main") {
             java.srcDirs("src/main/kotlin")
-            assets.srcDirs("../../lists/data")
+            assets.srcDirs("../../lists")
         }
         getByName("test") { java.srcDirs("src/test/kotlin") }
     }

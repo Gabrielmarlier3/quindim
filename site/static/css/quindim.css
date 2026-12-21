@@ -178,6 +178,7 @@ html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .q-end{text-align:center;display:flex;flex-direction:column;align-items:center;gap:24px}
 .q-foot{border-top:1px solid var(--line);padding:32px 0 40px}
 .q-foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;font-size:15px;color:var(--text2)}
+.q-foot-note{margin-top:4px;font-size:14px}
 .q-foot nav{display:flex;gap:4px;flex-wrap:wrap}
 .q-foot nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--text2)}
 

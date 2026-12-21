@@ -2,7 +2,7 @@
 
 [English](PRIVACY.md) · **Português**
 
-É assim que a extensão Quindim trata o que você digita.
+É assim que a extensão Quindim trata o que você digita. O site do Quindim tem uma parte só dele, mais abaixo.
 
 ## Sem IA
 
@@ -31,6 +31,16 @@ Os seus ajustes, as palavras que você mandou ignorar sempre, os sites em que de
 ## O que o Quindim não faz
 
 Não tem conta, anúncio, medição de uso nem servidor próprio. Quem faz o Quindim não recebe nada seu. Nada é vendido nem entregue a ninguém.
+
+## O site do Quindim
+
+O site quindim.marliere.dev conta visitas e cliques, para saber se ele está sendo útil. Isso vale só para o site: a extensão e o app não medem nada.
+
+- **O que a contagem guarda:** a página aberta, o site de onde você veio, os botões clicados, o tipo de aparelho, de sistema e de navegador, o idioma, o país e, quando dá para saber, a cidade.
+- **O que ela não guarda:** o que você digita na caixa de teste, o seu nome e o seu endereço de internet. Não usa cookie e não acompanha você em outros sites.
+- **Registro do servidor:** como em qualquer site, o servidor anota cada acesso com o endereço de internet, por tempo limitado, para achar defeitos e abusos.
+
+Os números ficam num servidor de quem faz o Quindim e não são vendidos nem entregues a ninguém.
 
 ## Permissões
 

@@ -1,4 +1,5 @@
 import { controlCard, doubtCard } from "./cards";
+import { count, type Place } from "./count";
 import { examples } from "./examples";
 import { startTheme } from "./theme";
 import { TryBox, type State } from "./try";
@@ -35,6 +36,12 @@ function showSteps(event: Event): void {
   if (!(event.currentTarget as HTMLElement).closest("#instalar")) document.getElementById("instalar")?.scrollIntoView();
 }
 
+// Names the part of the page a button is in.
+function placeOf(button: HTMLElement): Place {
+  const section = button.closest("section")?.id;
+  return section === "topo" ? "top" : section === "instalar" ? "install" : "end";
+}
+
 function isApplePhone(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 }
@@ -55,9 +62,24 @@ function tell(box: HTMLElement, line: HTMLElement, state: State): void {
 }
 
 for (const button of all("[data-action=theme]")) startTheme(button);
-for (const button of all("[data-action=send-link]")) button.addEventListener("click", () => void sendLink());
-for (const link of all("[data-action=install]")) link.addEventListener("click", showSteps);
-if (isApplePhone()) for (const link of all<HTMLAnchorElement>("[data-action=install-android]")) withdrawAndroid(link);
+for (const button of all("[data-action=send-link]")) {
+  button.addEventListener("click", () => {
+    void count(`send-link:${placeOf(button)}`);
+    void sendLink();
+  });
+}
+for (const link of all("[data-action=install]")) {
+  link.addEventListener("click", (event) => {
+    void count(`download-extension:${placeOf(link)}`);
+    showSteps(event);
+  });
+}
+for (const link of all<HTMLAnchorElement>("[data-action=install-android]")) {
+  if (isApplePhone()) withdrawAndroid(link);
+  else link.addEventListener("click", () => void count("download-android"));
+}
+for (const link of all('a[href^="https://github.com/Gabrielmarlier3/quindim"]:not([data-action])')) link.addEventListener("click", () => void count("open-github"));
+void count();
 
 const field = document.getElementById("try");
 if (field instanceof HTMLTextAreaElement) {
@@ -65,8 +87,19 @@ if (field instanceof HTMLTextAreaElement) {
   const line = around.querySelector<HTMLElement>("[data-try-state]")!;
   const box = new TryBox(field, examples, (state) => tell(around, line, state));
   field.addEventListener("input", () => around.dataset.try === "ready" && (line.textContent = field.value ? withText : says.ready));
+  const typed = (event: Event) => {
+    if ((event as KeyboardEvent).key === "Tab") return;
+    for (const type of ["keydown", "paste"]) field.removeEventListener(type, typed);
+    void count("try-typing");
+  };
+  for (const type of ["keydown", "paste"]) field.addEventListener(type, typed);
   let turn = 0;
-  for (const button of all("[data-action=example]")) button.addEventListener("click", () => void box.example(turn++));
+  for (const button of all("[data-action=example]")) {
+    button.addEventListener("click", () => {
+      void count("try-example");
+      void box.example(turn++);
+    });
+  }
 }
 
 const stage = document.querySelector<HTMLElement>("[data-control]");

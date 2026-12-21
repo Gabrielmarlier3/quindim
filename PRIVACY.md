@@ -2,7 +2,7 @@
 
 **English** · [Português](PRIVACY.pt-BR.md)
 
-This is how the Quindim browser extension handles what you type.
+This is how the Quindim browser extension handles what you type. The Quindim website has a part of its own, further down.
 
 ## Without an AI
 
@@ -31,6 +31,16 @@ Your settings, the words you chose to always ignore, the sites where you turned 
 ## What Quindim does not do
 
 It has no account, no ads, no analytics and no server of its own. Its authors receive nothing from you. Nothing is sold or given to anyone.
+
+## The Quindim website
+
+The website quindim.marliere.dev counts visits and clicks, to know whether it is useful. This is only about the website: the extension and the app measure nothing.
+
+- **What the count keeps:** the page opened, the site you came from, the buttons clicked, the kind of device, system and browser, the language, the country and, when it can be known, the city.
+- **What it does not keep:** what you type in the box for trying it, your name and your internet address. It uses no cookies and does not follow you to other sites.
+- **Server log:** as on any website, the server notes each access with its internet address, for a limited time, to find faults and abuse.
+
+The numbers stay on a server of the author of Quindim and are not sold or given to anyone.
 
 ## Permissions
 

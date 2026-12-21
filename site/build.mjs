@@ -55,6 +55,9 @@ const css = `/css/quindim-${digest(style.contents)}.css`;
 rmSync("dist/css/quindim.css");
 writeFileSync(`dist${css}`, style.contents);
 
+const cover = `/img/previa-${digest(readFileSync("static/img/previa.png"))}.png`;
+cpSync("static/img/previa.png", `dist${cover}`);
+
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 const shell = read("parts/shell.html");
 
@@ -62,7 +65,7 @@ const shell = read("parts/shell.html");
 function write(file, { title, description, path, body, extra = "" }) {
   const values = {
     title: escape(title), description: escape(description), address: origin + path, body, extra,
-    top: read("parts/top.html"), foot: read("parts/foot.html"), css, early, page,
+    top: read("parts/top.html"), foot: read("parts/foot.html"), css, cover: origin + cover, early, page,
   };
   const html = shell.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name]);
   mkdirSync(dirname(`dist/${file}`), { recursive: true });
